@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #0f1115;
+  --bg-surface: #171a21;
+  --bg-elevated: #1f242e;
+  --bg-inset: #12151b;
+  --border-subtle: #2a303d;
+  --border-strong: #3b4456;
+  --text-primary: #e8e4dc;
+  --text-secondary: #a39e93;
+  --text-muted: #767268;
+  --accent-amber: #d4a259;
+  --accent-amber-soft: rgba(212, 162, 89, 0.14);
+  --accent-green: #5f9e7a;
+  --accent-red: #c95b5b;
+  --accent-blue: #6c9bd2;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    background-color: var(--bg-obsidian);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  button,
+  [role='button'],
+  select,
+  input,
+  textarea {
+    font: inherit;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-color: var(--border-subtle);
+  }
+}
+
+.boxed-narrative {
+  font-family: Georgia, 'Noto Serif', 'Liberation Serif', serif;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+}
+
+/* Scrollbar discreta no modo escuro */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2f3644;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #434d61;
+}
+
+/* Padronização de toque confortável */
+.touch-btn {
+  min-height: 48px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.touch-btn-sm {
+  min-height: 42px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* Proteção contra seleção acidental em canvas e tarjas */
+.no-select {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}

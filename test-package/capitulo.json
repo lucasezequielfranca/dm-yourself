@@ -1,0 +1,315 @@
+{
+  "schema_version": "1.0",
+  "campanha_id": "cripta_moleiro",
+  "campanha_nome": "A Cripta do Moleiro (Teste)",
+  "capitulo_id": "cap_01",
+  "capitulo_nome": "Subsolo do Moinho Velho",
+  "tipo_regiao": "masmorra",
+  "cartao_inicial_id": "area_01",
+  "mapas": [
+    {
+      "mapa_id": "mapa_01",
+      "nome": "Subsolo do Moinho",
+      "imagem_arquivo": "mapas/cripta_moleiro.png",
+      "fog_inicial_ativa": true
+    }
+  ],
+  "tabela_encontros_dado": "1d8",
+  "tabela_encontros": [
+    {
+      "faixa": "1-3",
+      "descricao": "2 Rato-Goblins patrulhando os corredores em busca de restos de grãos."
+    },
+    {
+      "faixa": "4-5",
+      "descricao": "Som metálico distante: uma comporta se fecha com estrondo; nada aparece agora."
+    },
+    {
+      "faixa": "6-7",
+      "descricao": "1d3 Rato-Goblins espiam das sombras atrás das pedras (Início de Encontro)."
+    },
+    {
+      "faixa": "8",
+      "descricao": "Um tremor curto derruba poeira de farinha do teto; visibilidade reduzida por 1 minuto."
+    }
+  ],
+  "miniaturas_capitulo": [
+    {
+      "criatura": "Rato-Goblin Saqueador",
+      "max_simultaneo": 3,
+      "tamanho_base": "Pequeno",
+      "spoiler_oculto": false
+    },
+    {
+      "criatura": "Golem de Farinha e Pedra",
+      "max_simultaneo": 1,
+      "tamanho_base": "Grande",
+      "spoiler_oculto": true
+    }
+  ],
+  "cartoes": [
+    {
+      "id": "area_01",
+      "tipo": "sala",
+      "titulo_neutro": "Área 1",
+      "titulo_original_oculto": "Vestíbulo da Roda D'Água",
+      "mapa_id": "mapa_01",
+      "texto_caixa_visivel": "A escada de madeira úmida desce para uma câmara quadrada de pedra escura, tomada pelo cheiro de trigo fermentado e água parada. À sua direita, uma mesa tombada segura um caderno encharcado. Perto do primeiro degrau, um jovem de avental empoeirado encolhe-se com uma lanterna fraca. Ao norte, uma porta de madeira fechada dá para um corredor.",
+      "saidas_visiveis": [
+        {
+          "rotulo": "Porta de madeira úmida ao norte",
+          "destino_id": "area_02"
+        },
+        {
+          "rotulo": "Conversar com o jovem perto da escada",
+          "destino_id": "npc_01"
+        }
+      ],
+      "saidas_ocultas": [],
+      "blocos_mascarados": [
+        {
+          "id": "mask_a1_caderno",
+          "tipo": "elemento_visivel",
+          "rotulo": "Ao examinar o caderno molhado na mesa",
+          "condicao": null,
+          "conteudo": "As últimas anotações do moleiro mencionam três sacos de prata escondidos \"além da comporta antiga\", mas a tinta da segunda página borrou com a umidade."
+        },
+        {
+          "id": "mask_a1_detalhes",
+          "tipo": "segredo_neutro",
+          "rotulo": "Detalhes ocultos da sala",
+          "condicao": null,
+          "conteudo": "Esta sala é segura. Não há armadilhas, passagens secretas nem inimigos escondidos aqui. Você pode descansar brevemente se mantiver a porta fechada."
+        }
+      ],
+      "testes_silenciosos": []
+    },
+    {
+      "id": "npc_01",
+      "tipo": "npc",
+      "titulo_neutro": "Viajante 1",
+      "titulo_original_oculto": "Bram, o Aprendiz de Moleiro",
+      "mapa_id": "mapa_01",
+      "texto_caixa_visivel": "O jovem ergue a lanterna trêmula e segura um rolo de massa como se fosse uma clava. Seus olhos correm constantemente para a porta de madeira ao norte.",
+      "saidas_visiveis": [
+        {
+          "rotulo": "Voltar para a Área 1",
+          "destino_id": "area_01"
+        }
+      ],
+      "saidas_ocultas": [],
+      "blocos_mascarados": [
+        {
+          "id": "mask_npc_moinho",
+          "tipo": "npc_topico",
+          "topico": "Sobre o moinho",
+          "rotulo": "Sobre o moinho",
+          "condicao": null,
+          "conteudo": "\"Meu mestre desceu ontem à noite para checar a roda d'água e não voltou. Ele sempre tranca o baú de contas lá embaixo, mas nunca deixa a comporta norte aberta.\""
+        },
+        {
+          "id": "mask_npc_rumores",
+          "tipo": "npc_topico",
+          "topico": "Rumores locais",
+          "rotulo": "Rumores locais",
+          "condicao": null,
+          "conteudo": "\"Dizem na vila que o subsolo foi erguido sobre um celeiro antigo. Duas noites atrás, o taverneiro jurou ver pegadas pequenas saindo do bueiro junto ao riacho.\""
+        },
+        {
+          "id": "mask_npc_ruidos",
+          "tipo": "npc_topico",
+          "topico": "Sobre os ruídos no subsolo",
+          "rotulo": "Sobre os ruídos no subsolo",
+          "condicao": null,
+          "conteudo": "\"Ouvi risadinhas agudas e pedras batendo atrás da porta pesada. Também senti um piso solto no corredor logo depois daqui — quase caí de rosto.\""
+        },
+        {
+          "id": "mask_npc_intuicao",
+          "tipo": "segredo_neutro",
+          "rotulo": "Resolução após decisão",
+          "condicao": null,
+          "conteudo": "Ele está assustado, mas esconde algo menor: não contou à vila que ouviu o mestre murmurar uma palavra de comando (\"ALVO-TRIGO\") diante da comporta de bronze."
+        }
+      ],
+      "testes_silenciosos": [
+        {
+          "id": "teste_npc_intuicao",
+          "pericia": "Intuição",
+          "cd": 13,
+          "revela_mascara_id": "mask_npc_intuicao"
+        }
+      ]
+    },
+    {
+      "id": "area_02",
+      "tipo": "sala",
+      "titulo_neutro": "Área 2",
+      "titulo_original_oculto": "Corredor dos Sifões",
+      "mapa_id": "mapa_01",
+      "texto_caixa_visivel": "Um salão baixo cortado por dois canais de água escura junto à parede oeste. O piso está coberto por uma película fina de farinha úmida. Ao norte há uma comporta de bronze embutida na alvenaria; a leste, um corredor curto termina em uma porta pesada de pedra.",
+      "saidas_visiveis": [
+        {
+          "rotulo": "Voltar para a Área 1",
+          "destino_id": "area_01"
+        },
+        {
+          "rotulo": "Porta pesada de pedra a leste",
+          "destino_id": "area_03"
+        }
+      ],
+      "saidas_ocultas": [
+        {
+          "rotulo": "Passagem secreta atrás da comporta ao norte",
+          "destino_id": "area_04",
+          "revelada_por_mascara_id": "mask_a2_porta"
+        }
+      ],
+      "blocos_mascarados": [
+        {
+          "id": "mask_a2_armadilha",
+          "tipo": "segredo_neutro",
+          "rotulo": "Detalhes ocultos da sala",
+          "condicao": null,
+          "conteudo": "Armadilha! Uma placa frouxa no centro do piso abre um alçapão raso cheio de grãos molhados (teste de Destreza CD 12 ou cai e sofre 1d6 de dano contundente e fica caído)."
+        },
+        {
+          "id": "mask_a2_porta",
+          "tipo": "segredo_neutro",
+          "rotulo": "Detalhes ocultos da sala",
+          "condicao": null,
+          "conteudo": "Porta secreta encontrada! Ao girar o volante da comporta de bronze para a esquerda, o painel inteiro desliza revelando um corredor estreito para o norte (saída para a Área 4 liberada)."
+        },
+        {
+          "id": "mask_a2_ouvir",
+          "tipo": "segredo_neutro",
+          "rotulo": "Resolução após decisão",
+          "condicao": null,
+          "conteudo": "Atrás da porta de pedra a leste ecoam vozes esganiçadas discutindo por causa de um queijo duro e o clique de pequenas pedras de estilingue."
+        },
+        {
+          "id": "mask_a2_geral",
+          "tipo": "segredo_neutro",
+          "rotulo": "Resolução após decisão",
+          "condicao": null,
+          "conteudo": "Se você atravessou o corredor diretamente sem checar o chão, aciona o alçapão central (Dex CD 12, 1d6 de dano). Se seguiu pela borda dos canais, cruza em segurança."
+        }
+      ],
+      "testes_silenciosos": [
+        {
+          "id": "teste_a2_armadilha",
+          "pericia": "Percepção",
+          "cd": 14,
+          "revela_mascara_id": "mask_a2_armadilha"
+        },
+        {
+          "id": "teste_a2_porta",
+          "pericia": "Investigação",
+          "cd": 15,
+          "revela_mascara_id": "mask_a2_porta"
+        },
+        {
+          "id": "teste_a2_ouvir",
+          "pericia": "Ouvir",
+          "cd": 15,
+          "revela_mascara_id": "mask_a2_ouvir"
+        }
+      ]
+    },
+    {
+      "id": "area_03",
+      "tipo": "sala",
+      "titulo_neutro": "Área 3",
+      "titulo_original_oculto": "Salão das Mós",
+      "mapa_id": "mapa_01",
+      "texto_caixa_visivel": "A porta de pedra range ao abrir, revelando uma câmara ampla. Duas enormes mós circulares ocupam o centro, e sacos de farinha rasgados empilham-se contra a parede sul. Uma névoa branca de pó paira sob o teto baixo.",
+      "saidas_visiveis": [
+        {
+          "rotulo": "Porta pesada de pedra a oeste",
+          "destino_id": "area_02"
+        }
+      ],
+      "saidas_ocultas": [],
+      "blocos_mascarados": [
+        {
+          "id": "mask_a3_noite",
+          "tipo": "condicional",
+          "rotulo": "Somente se for noite",
+          "condicao": "Noite",
+          "conteudo": "Durante a noite, as criaturas estão ainda mais agitadas pela luz da lua que entra pelo duto de ventilação. Um deles segura um apito de lata que pode alertar o resto do moinho."
+        },
+        {
+          "id": "mask_a3_resolucao",
+          "tipo": "segredo_neutro",
+          "rotulo": "Resolução após decisão",
+          "condicao": null,
+          "conteudo": "Três Rato-Goblins Saqueadores usam as mós como cobertura e defendem seu esconderijo de mantimentos. Após o combate, há 24 po e uma adaga prateada simples entre os sacos rasgados."
+        }
+      ],
+      "testes_silenciosos": [],
+      "combate": {
+        "tem_encontro": true,
+        "montagem_mesa": "Sala 9m × 6m, duas mós de pedra de 1,5m ao centro (meia cobertura), pilhas de sacos de farinha junto à parede sul, porta de pedra a oeste.",
+        "inimigos": [
+          {
+            "nome": "Rato-Goblin Saqueador",
+            "quantidade": 3,
+            "pv_original": 7,
+            "ca": 14,
+            "dano_medio": "4 (1d6+1)",
+            "arquetipo_ia": "Goblinoides",
+            "resumo_tatico": "Atiram pedras de estilingue atrás das mós; fogem com 2 PV ou menos.",
+            "stat_block_completo": "Rato-Goblin Saqueador (Humanoide Pequeno, CN) | CA 14 | PV 7 (2d6) | Desl. 9m | FOR 8 DES 14 CON 10 INT 9 SAB 10 CAR 8 | Furtividade +4 | Adaga enferrujada: +4 para acertar, alcance 1,5m, 4 (1d4+2) perfurante | Estilingue: +4 para acertar, alcance 9/36m, 4 (1d6+1) contundente | Ardil Rápido: Desengajar ou Esconder como ação bônus."
+          }
+        ]
+      }
+    },
+    {
+      "id": "area_04",
+      "tipo": "sala",
+      "titulo_neutro": "Área 4",
+      "titulo_original_oculto": "Cofre Subterrâneo do Moleiro",
+      "mapa_id": "mapa_01",
+      "texto_caixa_visivel": "A passagem oculta leva a uma abóbada seca e silenciosa. Ao fundo há um baú de ferro chumbado ao piso. Flanqueando o baú, uma massa alta e esbranquiçada permanece imóvel sob um manto de estopa.",
+      "saidas_visiveis": [
+        {
+          "rotulo": "Passagem estreita ao sul (Área 2)",
+          "destino_id": "area_02"
+        }
+      ],
+      "saidas_ocultas": [],
+      "blocos_mascarados": [
+        {
+          "id": "mask_a4_bau",
+          "tipo": "elemento_visivel",
+          "rotulo": "Ao examinar o baú de ferro chumbado",
+          "condicao": null,
+          "conteudo": "Dentro do baú estão os três sacos de prata prometidos nas anotações (90 pp), duas poções de cura simples e uma carta lacrada endereçada ao conselho da vila."
+        },
+        {
+          "id": "mask_a4_detalhes",
+          "tipo": "segredo_neutro",
+          "rotulo": "Detalhes ocultos da sala",
+          "condicao": null,
+          "conteudo": "Sob o manto está um guardião construto adormecido. Se a palavra \"ALVO-TRIGO\" for pronunciada antes de tocar no baú, ele permanece imóvel; caso contrário, desperta para defender o cofre."
+        }
+      ],
+      "testes_silenciosos": [],
+      "combate": {
+        "tem_encontro": true,
+        "montagem_mesa": "Abóbada 6m × 4,5m, baú de ferro chumbado ao norte, corredor estreito ao sul (1,5m de largura).",
+        "inimigos": [
+          {
+            "nome": "Golem de Farinha e Pedra",
+            "quantidade": 1,
+            "pv_original": 32,
+            "ca": 15,
+            "dano_medio": "9 (2d6+2)",
+            "arquetipo_ia": "Mortos-Vivos, Constructos e Elementais",
+            "resumo_tatico": "Não foge por PV baixo; avança lentamente bloqueando o acesso ao baú.",
+            "stat_block_completo": "Golem de Farinha e Pedra (Constructo Grande, Neutro) | CA 15 | PV 32 (4d10+10) | Desl. 6m | FOR 16 DES 8 CON 15 INT 3 SAB 10 CAR 1 | Imune a veneno e psíquico | Punho Compactado: +5 para acertar, alcance 1,5m, 9 (2d6+2) contundente | Nuvem de Farinha (Recarga 5–6): área de 3m fica levemente obscurecida por 1 rodada."
+          }
+        ]
+      }
+    }
+  ]
+}

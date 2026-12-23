@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="108" fill="#0f1115"/>
+  <rect x="24" y="24" width="464" height="464" rx="88" fill="#171a21" stroke="#2a303d" stroke-width="6"/>
+  <path d="M256 76 L408 136 L392 292 C384 358 326 410 256 440 C186 410 128 358 120 292 L104 136 Z"
+        fill="#1f242e" stroke="#d4a259" stroke-width="14" stroke-linejoin="round"/>
+  <polygon points="256,144 350,198 350,304 256,358 162,304 162,198"
+           fill="#141820" stroke="#d4a259" stroke-width="8" stroke-linejoin="round"/>
+  <polyline points="256,144 256,214 162,198" fill="none" stroke="#d4a259" stroke-width="5" opacity="0.8"/>
+  <polyline points="256,214 350,198" fill="none" stroke="#d4a259" stroke-width="5" opacity="0.8"/>
+  <polygon points="256,214 322,296 190,296" fill="none" stroke="#d4a259" stroke-width="6" stroke-linejoin="round"/>
+  <line x1="162" y1="304" x2="190" y2="296" stroke="#d4a259" stroke-width="5" opacity="0.8"/>
+  <line x1="350" y1="304" x2="322" y2="296" stroke="#d4a259" stroke-width="5" opacity="0.8"/>
+  <line x1="256" y1="358" x2="190" y2="296" stroke="#d4a259" stroke-width="5" opacity="0.8"/>
+  <line x1="256" y1="358" x2="322" y2="296" stroke="#d4a259" stroke-width="5" opacity="0.8"/>
+  <circle cx="256" cy="264" r="10" fill="#e8e4dc"/>
+</svg>
