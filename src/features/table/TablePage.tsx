@@ -4,9 +4,12 @@
  * - Retrato (< 900 px): abas confortáveis (Cartão, Mapa, Combate) sem perder o estado do mapa.
  */
 import { useEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { App as CapApp } from '@capacitor/app'
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowLeftRight,
   BookOpen,
   Boxes,
   Clock,
@@ -20,6 +23,7 @@ import {
   Swords,
 } from 'lucide-react'
 import { TICKS_POR_HORA } from '../../domain/rules/tempo'
+import { useWakeLock } from '../../services/wakeLock'
 import { useAppStore } from '../../stores/useAppStore'
 import { MapPanel } from '../map/MapPanel'
 import { CardView } from '../card/CardView'
@@ -62,6 +66,7 @@ export function TablePage({ abrirResumoInicial, onVoltarBiblioteca }: TablePageP
     somarTicks,
     ativarAlertaIniciativa,
     gastarHerosLuck,
+    atualizarConfig,
   } = useAppStore()
 
   const isSplit = useIsLandscapeSplit()
@@ -81,15 +86,45 @@ export function TablePage({ abrirResumoInicial, onVoltarBiblioteca }: TablePageP
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [resumoOpen, setResumoOpen] = useState(abrirResumoInicial)
 
+  useWakeLock(Boolean(campanha?.config.keepAwake))
+
   useEffect(() => {
     setResumoOpen(abrirResumoInicial)
   }, [abrirResumoInicial])
+
+  // Botão / gesto Voltar do Android fecha gavetas/modais antes de sair da mesa
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    const subPromise = CapApp.addListener('backButton', () => {
+      if (comportamentosOpen) { setComportamentosOpen(false); return }
+      if (toolsOpen) { setToolsOpen(false); return }
+      if (minisOpen) { setMinisOpen(false); return }
+      if (searchOpen) { setSearchOpen(false); return }
+      if (journalOpen) { setJournalOpen(false); return }
+      if (settingsOpen) { setSettingsOpen(false); return }
+      if (resumoOpen) { setResumoOpen(false); return }
+      onVoltarBiblioteca()
+    })
+    return () => {
+      void subPromise.then((h) => h.remove())
+    }
+  }, [
+    comportamentosOpen,
+    toolsOpen,
+    minisOpen,
+    searchOpen,
+    journalOpen,
+    settingsOpen,
+    resumoOpen,
+    onVoltarBiblioteca,
+  ])
 
   if (!campanha || !capituloAtivo || !progresso) return null
 
   const ticksNaHora = progresso.ticks % TICKS_POR_HORA
   const periodoLabel =
     progresso.periodoDia === 'manha' ? 'Manhã' : progresso.periodoDia === 'tarde' ? 'Tarde' : 'Noite'
+  const mapaADireita = Boolean(campanha.config.mapaADireita)
 
   const abrirFerramenta = (aba: AbaFerramenta) => {
     setToolsAba(aba)
@@ -108,8 +143,9 @@ export function TablePage({ abrirResumoInicial, onVoltarBiblioteca }: TablePageP
   const onSplitPointerMove = (e: React.PointerEvent) => {
     if (!draggingSplitRef.current || !containerRef.current) return
     const rect = containerRef.current.getBoundingClientRect()
-    const pct = ((e.clientX - rect.left) / rect.width) * 100
-    setSplitPct(Math.max(32, Math.min(72, pct)))
+    const frac = ((e.clientX - rect.left) / rect.width) * 100
+    const pctMapa = mapaADireita ? 100 - frac : frac
+    setSplitPct(Math.max(32, Math.min(72, pctMapa)))
   }
 
   return (
@@ -189,16 +225,31 @@ export function TablePage({ abrirResumoInicial, onVoltarBiblioteca }: TablePageP
         {/* Botões das gavetas */}
         <div className="ml-auto flex flex-wrap items-center gap-1">
           {isSplit && (
-            <button
-              type="button"
-              onClick={() =>
-                setLayoutPaisagem((l) => (l === 'dividido' ? 'cartao' : l === 'cartao' ? 'mapa' : 'dividido'))
-              }
-              title={`Layout: ${layoutPaisagem}`}
-              className="flex h-10 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-secondary)]"
-            >
-              <Columns2 className="h-4 w-4" />
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => void atualizarConfig({ mapaADireita: !mapaADireita })}
+                data-testid="toggle-map-side"
+                title={mapaADireita ? 'Mover mapa para a esquerda' : 'Mover mapa para a direita (modo canhoto)'}
+                className={`flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs ${
+                  mapaADireita
+                    ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                }`}
+              >
+                <ArrowLeftRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setLayoutPaisagem((l) => (l === 'dividido' ? 'cartao' : l === 'cartao' ? 'mapa' : 'dividido'))
+                }
+                title={`Layout: ${layoutPaisagem}`}
+                className="flex h-10 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-secondary)]"
+              >
+                <Columns2 className="h-4 w-4" />
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -282,7 +333,9 @@ export function TablePage({ abrirResumoInicial, onVoltarBiblioteca }: TablePageP
           onPointerUp={() => {
             draggingSplitRef.current = false
           }}
-          className="relative flex min-h-0 flex-1 overflow-hidden"
+          className={`relative flex min-h-0 flex-1 overflow-hidden ${
+            mapaADireita ? 'flex-row-reverse' : 'flex-row'
+          }`}
         >
           {/* Painel do mapa */}
           {layoutPaisagem !== 'cartao' && (
@@ -400,7 +453,7 @@ export function TablePage({ abrirResumoInicial, onVoltarBiblioteca }: TablePageP
       {/* Gavetas, Sheets e Modais */}
       <BehaviorsDrawer open={comportamentosOpen} onClose={() => setComportamentosOpen(false)} />
       <ToolsSheet open={toolsOpen} aba={toolsAba} onAbaChange={setToolsAba} onClose={() => setToolsOpen(false)} />
-      <TimePassesModal />
+      <TimePassesModal onAbrirCombate={abrirCombate} />
       <MinisDrawer open={minisOpen} onClose={() => setMinisOpen(false)} />
       <SearchDrawer open={searchOpen} onClose={() => setSearchOpen(false)} />
       <JournalDrawer open={journalOpen} onClose={() => setJournalOpen(false)} />

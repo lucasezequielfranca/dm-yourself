@@ -445,6 +445,7 @@ const pacote = {
       testes_silenciosos: [],
       combate: {
         tem_encontro: true,
+        oculto_por_mascara_id: 'mask_a4_detalhes',
         montagem_mesa:
           'Abóbada 6m × 4,5m, baú de ferro chumbado ao norte, corredor estreito ao sul (1,5m de largura).',
         inimigos: [
@@ -456,6 +457,7 @@ const pacote = {
             dano_medio: '9 (2d6+2)',
             arquetipo_ia: 'Mortos-Vivos, Constructos e Elementais',
             resumo_tatico: 'Não foge por PV baixo; avança lentamente bloqueando o acesso ao baú.',
+            recarga: '5-6',
             stat_block_completo:
               'Golem de Farinha e Pedra (Constructo Grande, Neutro) | CA 15 | PV 32 (4d10+10) | Desl. 6m | FOR 16 DES 8 CON 15 INT 3 SAB 10 CAR 1 | Imune a veneno e psíquico | Punho Compactado: +5 para acertar, alcance 1,5m, 9 (2d6+2) contundente | Nuvem de Farinha (Recarga 5–6): área de 3m fica levemente obscurecida por 1 rodada.',
           },

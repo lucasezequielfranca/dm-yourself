@@ -14,7 +14,11 @@ import { useAppStore } from '../../stores/useAppStore'
 import { DiceInput } from '../../ui/DiceInput'
 import { Modal } from '../../ui/Overlay'
 
-export function TimePassesModal() {
+interface TimePassesModalProps {
+  onAbrirCombate?: () => void
+}
+
+export function TimePassesModal({ onAbrirCombate }: TimePassesModalProps) {
   const {
     capituloAtivo,
     checagensPendentes,
@@ -118,7 +122,19 @@ export function TimePassesModal() {
         )}
 
         {res && (
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
+            {res.tipo === 'monstro_errante' && onAbrirCombate && (
+              <button
+                type="button"
+                onClick={() => {
+                  concluir()
+                  onAbrirCombate()
+                }}
+                className="touch-btn rounded-xl border border-[var(--accent-red)]/60 bg-[var(--accent-red)]/20 px-4 text-sm font-semibold text-[var(--accent-red)]"
+              >
+                Abrir Combate
+              </button>
+            )}
             <button
               type="button"
               onClick={concluir}

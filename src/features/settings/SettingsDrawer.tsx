@@ -7,6 +7,7 @@ import { DIFICULDADES, type Dificuldade } from '../../content/rules-dmy/dificuld
 import { exportarBackupBlob, importarBackupCompleto } from '../../data/backup/backupZip'
 import { importarPacoteArquivo } from '../../data/pacoteImporter'
 import { falarTexto, listarVozes, type VozDisponivel } from '../../services/tts'
+import { exportarArquivoZip } from '../../services/fileExport'
 import { useAppStore } from '../../stores/useAppStore'
 import { Drawer } from '../../ui/Overlay'
 
@@ -36,15 +37,19 @@ export function SettingsDrawer({
   }, [open, apenasBackup])
 
   const handleExportar = async () => {
-    const blob = await exportarBackupBlob()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    const data = new Date().toISOString().slice(0, 10)
-    a.href = url
-    a.download = `dm-yourself-backup-${data}.zip`
-    a.click()
-    URL.revokeObjectURL(url)
-    setStatusBackup('Backup ZIP exportado com sucesso.')
+    try {
+      const blob = await exportarBackupBlob()
+      const data = new Date().toISOString().slice(0, 10)
+      const nome = `dm-yourself-backup-${data}.zip`
+      const modo = await exportarArquivoZip(blob, nome)
+      setStatusBackup(
+        modo === 'shared'
+          ? 'Menu nativo aberto para salvar ou compartilhar o backup.'
+          : 'Backup ZIP exportado com sucesso.'
+      )
+    } catch {
+      setStatusBackup('Não foi possível exportar o backup neste dispositivo.')
+    }
   }
 
   const handleImportarBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -157,6 +162,36 @@ export function SettingsDrawer({
                   <strong className="block text-[var(--text-primary)]">Só S Pen desenha no mapa</strong>
                   <span className="text-[var(--text-secondary)]">
                     Rejeição de palma: toque com dedo apenas move/dá zoom; apenas a caneta apaga névoa ou rabisca.
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs">
+                <input
+                  type="checkbox"
+                  checked={Boolean(campanha.config.keepAwake)}
+                  onChange={(e) => void atualizarConfig({ keepAwake: e.target.checked })}
+                  className="mt-0.5 h-5 w-5 accent-[var(--accent-amber)]"
+                />
+                <span>
+                  <strong className="block text-[var(--text-primary)]">Manter tela acesa na mesa</strong>
+                  <span className="text-[var(--text-secondary)]">
+                    Impede o tablet de bloquear a tela automaticamente enquanto a mesa estiver aberta.
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs">
+                <input
+                  type="checkbox"
+                  checked={Boolean(campanha.config.mapaADireita)}
+                  onChange={(e) => void atualizarConfig({ mapaADireita: e.target.checked })}
+                  className="mt-0.5 h-5 w-5 accent-[var(--accent-amber)]"
+                />
+                <span>
+                  <strong className="block text-[var(--text-primary)]">Mapa à direita (modo canhoto)</strong>
+                  <span className="text-[var(--text-secondary)]">
+                    Inverte os lados na tela dividida em paisagem (cartão à esquerda, mapa à direita).
                   </span>
                 </span>
               </label>

@@ -12,6 +12,7 @@ import {
   type ContadorCustom,
   type DecisaoVinculante,
   type JournalRecord,
+  type MarcadorMapa,
   type Missao,
   type ProgressRecord,
   type TipoJournal,
@@ -57,10 +58,12 @@ interface AppState {
   // Navegação e cartões
   entrarCartao: (cartaoId: string, somarTickSeNovo?: boolean) => Promise<void>
   revelarMascara: (cartaoId: string, mascaraId: string) => Promise<void>
+  ocultarMascara: (cartaoId: string, mascaraId: string) => Promise<void>
   revelarMultiplasMascaras: (cartaoId: string, mascaraIds: string[]) => Promise<void>
   revelarTituloOriginal: (cartaoId: string) => Promise<void>
   definirEstadoSala: (cartaoId: string, estado: EstadoSala) => Promise<void>
   registrarOuvirRevelado: (cartaoAlvoId: string, mascaraIds: string[]) => Promise<void>
+  atualizarNotaCartao: (cartaoId: string, texto: string) => Promise<void>
   revelarMontagemMesa: (cartaoId: string) => Promise<void>
   revelarChefeMiniatura: (idChave: string) => Promise<void>
 
@@ -107,6 +110,9 @@ interface AppState {
   // Mapa
   definirMapaAtivo: (mapaId: string) => Promise<void>
   atualizarPinoMapa: (mapaId: string, pos: { x: number; y: number }) => Promise<void>
+  adicionarMarcadorMapa: (mapaId: string, m: Omit<MarcadorMapa, 'id'>) => Promise<void>
+  removerMarcadorMapa: (mapaId: string, marcadorId: string) => Promise<void>
+  definirReguaPx: (mapaId: string, px: number) => Promise<void>
 
   // Combate & Perseguição
   iniciarCombateDoCartao: (cartao: Cartao) => Promise<void>
@@ -182,12 +188,30 @@ export const useAppStore = create<AppState>((set, get) => {
         return false
       }
       const capAtivo = caps.find((c) => c.capituloId === camp.capituloAtivoId) ?? caps[0]
+      let progAjustado = prog
+      const existeNoCap = capAtivo.pacote.cartoes.some((c) => c.id === prog.salaAtualId)
+      if (!existeNoCap) {
+        const salvo = prog.salaPorCapitulo?.[capAtivo.capituloId]
+        const iniId =
+          salvo && capAtivo.pacote.cartoes.some((c) => c.id === salvo)
+            ? salvo
+            : capAtivo.pacote.cartao_inicial_id ?? capAtivo.pacote.cartoes[0].id
+        const destravados = new Set(prog.cartoesDestravados)
+        destravados.add(iniId)
+        progAjustado = {
+          ...prog,
+          salaAtualId: iniId,
+          salaPorCapitulo: { ...(prog.salaPorCapitulo ?? {}), [capAtivo.capituloId]: iniId },
+          cartoesDestravados: Array.from(destravados),
+        }
+        await db.progress.put(progAjustado)
+      }
       set({
         carregando: false,
         campanha: camp,
         capitulos: caps,
         capituloAtivo: capAtivo,
-        progresso: prog,
+        progresso: progAjustado,
         checagensPendentes: 0,
       })
       return true
@@ -198,31 +222,40 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     trocarCapitulo: async (capituloId) => {
-      const { campanha, capitulos, progresso } = get()
+      const { campanha, capitulos, capituloAtivo, progresso } = get()
       if (!campanha || !progresso) return
       const cap = capitulos.find((c) => c.capituloId === capituloId)
       if (!cap) return
+      const salaPorCap = { ...(progresso.salaPorCapitulo ?? {}) }
+      if (capituloAtivo) salaPorCap[capituloAtivo.capituloId] = progresso.salaAtualId
+
       await persistCampaign({ ...campanha, capituloAtivoId: capituloId })
-      const iniId = cap.pacote.cartao_inicial_id ?? cap.pacote.cartoes[0].id
+      const salvo = salaPorCap[capituloId]
+      const iniId =
+        salvo && cap.pacote.cartoes.some((c) => c.id === salvo)
+          ? salvo
+          : cap.pacote.cartao_inicial_id ?? cap.pacote.cartoes[0].id
+      salaPorCap[capituloId] = iniId
+
       const destravados = new Set(progresso.cartoesDestravados)
       destravados.add(iniId)
       set({ capituloAtivo: cap })
       await persistProgress({
         ...progresso,
         salaAtualId: iniId,
+        salaPorCapitulo: salaPorCap,
         cartoesDestravados: Array.from(destravados),
         mapaAtivoId: cap.pacote.mapas[0]?.mapa_id ?? progresso.mapaAtivoId,
       })
     },
 
     recarregarAssets: async () => {
-      // força re-render leve dos consumidores de mapa após anexar imagem manual
       const { progresso } = get()
       if (progresso) set({ progresso: { ...progresso } })
     },
 
     entrarCartao: async (cartaoId, somarTickSeNovo = true) => {
-      const { progresso, campanha } = get()
+      const { progresso, campanha, capituloAtivo } = get()
       const pac = pacoteAtivo()
       if (!progresso || !campanha || !pac) return
       const cartao = pac.cartoes.find((c) => c.id === cartaoId)
@@ -236,10 +269,13 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!estadosSalas[cartaoId] || estadosSalas[cartaoId] === 'nao_visitada') {
         estadosSalas[cartaoId] = 'em_exploracao'
       }
+      const salaPorCap = { ...(progresso.salaPorCapitulo ?? {}) }
+      if (capituloAtivo) salaPorCap[capituloAtivo.capituloId] = cartaoId
 
       const prox: ProgressRecord = {
         ...progresso,
         salaAtualId: cartaoId,
+        salaPorCapitulo: salaPorCap,
         cartoesDestravados: destravados,
         estadosSalas,
         mapaAtivoId: cartao.mapa_id ?? progresso.mapaAtivoId,
@@ -262,6 +298,29 @@ export const useAppStore = create<AppState>((set, get) => {
       await persistProgress({
         ...progresso,
         mascarasReveladas: { ...progresso.mascarasReveladas, [cartaoId]: [...atuais, mascaraId] },
+      })
+    },
+
+    ocultarMascara: async (cartaoId, mascaraId) => {
+      const { progresso } = get()
+      if (!progresso) return
+      const atuais = progresso.mascarasReveladas[cartaoId] ?? []
+      if (!atuais.includes(mascaraId)) return
+      await persistProgress({
+        ...progresso,
+        mascarasReveladas: {
+          ...progresso.mascarasReveladas,
+          [cartaoId]: atuais.filter((id) => id !== mascaraId),
+        },
+      })
+    },
+
+    atualizarNotaCartao: async (cartaoId, texto) => {
+      const { progresso } = get()
+      if (!progresso) return
+      await persistProgress({
+        ...progresso,
+        notasPorCartao: { ...(progresso.notasPorCartao ?? {}), [cartaoId]: texto },
       })
     },
 
@@ -709,6 +768,48 @@ export const useAppStore = create<AppState>((set, get) => {
       })
     },
 
+    adicionarMarcadorMapa: async (mapaId, m) => {
+      const { progresso } = get()
+      if (!progresso) return
+      const atuais = progresso.marcadoresPorMapa?.[mapaId] ?? []
+      const novo: MarcadorMapa = {
+        ...m,
+        id: `mk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      }
+      await persistProgress({
+        ...progresso,
+        marcadoresPorMapa: {
+          ...(progresso.marcadoresPorMapa ?? {}),
+          [mapaId]: [...atuais, novo],
+        },
+      })
+    },
+
+    removerMarcadorMapa: async (mapaId, marcadorId) => {
+      const { progresso } = get()
+      if (!progresso) return
+      const atuais = progresso.marcadoresPorMapa?.[mapaId] ?? []
+      await persistProgress({
+        ...progresso,
+        marcadoresPorMapa: {
+          ...(progresso.marcadoresPorMapa ?? {}),
+          [mapaId]: atuais.filter((x) => x.id !== marcadorId),
+        },
+      })
+    },
+
+    definirReguaPx: async (mapaId, px) => {
+      const { progresso } = get()
+      if (!progresso) return
+      await persistProgress({
+        ...progresso,
+        reguaPxPorMapa: {
+          ...(progresso.reguaPxPorMapa ?? {}),
+          [mapaId]: Math.max(8, Math.min(400, px)),
+        },
+      })
+    },
+
     iniciarCombateDoCartao: async (cartao) => {
       const { progresso, campanha } = get()
       if (!progresso || !campanha || !cartao.combate?.tem_encontro) return
@@ -732,6 +833,10 @@ export const useAppStore = create<AppState>((set, get) => {
             fugindoPorMoeda: false,
             taticoRevelado: false,
             statBlockRevelado: false,
+            recarga: ini.recarga,
+            acoesLendariasMax: ini.acoes_lendarias,
+            acoesLendariasRestantes: ini.acoes_lendarias,
+            acoesCovil: ini.acoes_covil,
           })
         }
       })

@@ -38,6 +38,8 @@ export function CardView({ onAbrirCombate }: CardViewProps) {
     progresso,
     entrarCartao,
     revelarMascara,
+    ocultarMascara,
+    atualizarNotaCartao,
     revelarTituloOriginal,
     definirEstadoSala,
     revelarMontagemMesa,
@@ -231,6 +233,7 @@ export function CardView({ onAbrirCombate }: CardViewProps) {
                 key={m.id}
                 revealed={reveladas.has(m.id)}
                 onReveal={() => void revelarMascara(cartao.id, m.id)}
+                onHide={() => void ocultarMascara(cartao.id, m.id)}
                 label={m.topico || m.rotulo}
                 badge="Tópico"
                 renderRevealed={() => <p>{m.conteudo}</p>}
@@ -248,10 +251,22 @@ export function CardView({ onAbrirCombate }: CardViewProps) {
           </h3>
           <div className="space-y-2.5">
             {outrosBlocos.map((m) => {
+              const condNorm = (m.condicao ?? '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim()
+              const condicaoAtiva =
+                m.tipo === 'condicional' &&
+                Boolean(condNorm) &&
+                condNorm.includes(progresso.periodoDia)
+
               const badge =
                 m.tipo === 'condicional'
                   ? m.condicao
-                    ? `Condição: ${m.condicao}`
+                    ? condicaoAtiva
+                      ? `Condição ativa: ${m.condicao}`
+                      : `Condição: ${m.condicao}`
                     : 'Condicional'
                   : m.tipo === 'elemento_visivel'
                     ? 'Visível'
@@ -259,23 +274,52 @@ export function CardView({ onAbrirCombate }: CardViewProps) {
                       ? 'Estatísticas'
                       : 'Neutro'
               return (
-                <RevealGuard
+                <div
                   key={m.id}
-                  revealed={reveladas.has(m.id)}
-                  onReveal={() => void revelarMascara(cartao.id, m.id)}
-                  label={m.rotulo}
-                  badge={badge}
-                  renderRevealed={() => <p>{m.conteudo}</p>}
-                />
+                  className={condicaoAtiva ? 'rounded-xl ring-1 ring-[var(--accent-amber)]/60' : ''}
+                >
+                  <RevealGuard
+                    revealed={reveladas.has(m.id)}
+                    onReveal={() => void revelarMascara(cartao.id, m.id)}
+                    onHide={() => void ocultarMascara(cartao.id, m.id)}
+                    label={m.rotulo}
+                    badge={badge}
+                    renderRevealed={() => <p>{m.conteudo}</p>}
+                  />
+                </div>
               )
             })}
           </div>
         </section>
       )}
 
-      {/* Encontro / Montagem de Mesa */}
-      {cartao.combate?.tem_encontro && (
-        <section className="space-y-3 rounded-2xl border border-[var(--accent-red)]/35 bg-[var(--bg-surface)] p-4">
+      {/* Notas rápidas desta sala */}
+      <details className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-[var(--text-primary)]">
+          Notas desta sala
+          {(progresso.notasPorCartao?.[cartao.id] ?? '').trim() && (
+            <span className="ml-2 rounded-md bg-[var(--accent-amber-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-amber)]">
+              com nota
+            </span>
+          )}
+        </summary>
+        <textarea
+          rows={3}
+          value={progresso.notasPorCartao?.[cartao.id] ?? ''}
+          onChange={(e) => void atualizarNotaCartao(cartao.id, e.target.value)}
+          placeholder="Ex.: deixei duas tochas encostadas na parede; porta precisa de chave prateada…"
+          className="mt-3 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-amber)] focus:outline-none"
+        />
+      </details>
+
+      {/* Encontro / Montagem de Mesa (oculto até revelar máscara quando oculto_por_mascara_id está definido) */}
+      {cartao.combate?.tem_encontro &&
+        (!cartao.combate.oculto_por_mascara_id ||
+          reveladas.has(cartao.combate.oculto_por_mascara_id)) && (
+        <section
+          data-testid="card-combat-section"
+          className="space-y-3 rounded-2xl border border-[var(--accent-red)]/35 bg-[var(--bg-surface)] p-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Swords className="h-4 w-4 text-[var(--accent-red)]" />

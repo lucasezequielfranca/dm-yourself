@@ -1,10 +1,14 @@
 /**
  * Schema do Pacote de Capítulo — versão 1.0 (documentação técnica §4)
- * + extensões OPCIONAIS e retrocompatíveis (marcadas com "ext."):
+ * + extensões OPCIONAIS e retrocompatíveis:
+ *   - Pacote.cartao_inicial_id: cartão de entrada do capítulo (padrão: primeiro da lista)
+ *   - Pacote.tabela_encontros_dado: dado da tabela de encontros (ex.: "1d8")
+ *   - Mapa.mapa_regional: se true, fica acessível em todos os capítulos da mesma campanha
+ *   - Mapa.px_por_quadrado: calibração opcional da régua de distância (padrão 40 px = 1,5 m)
  *   - Cartao.saidas_ocultas: saídas liberadas quando uma máscara é revelada (ex.: porta secreta)
  *   - Mascara.topico: nome do assunto em máscaras `npc_topico`
- *   - Pacote.tabela_encontros_dado: dado da tabela de encontros (ex.: "1d8")
- *   - Pacote.cartao_inicial_id: cartão de entrada do capítulo (padrão: primeiro da lista)
+ *   - Combate.oculto_por_mascara_id: oculta o painel de combate até essa máscara ser revelada
+ *   - Inimigo.recarga / acoes_lendarias / acoes_covil: controles rápidos de chefes
  */
 import { z } from 'zod'
 
@@ -17,22 +21,54 @@ export const PERICIAS_SCHEMA = ['Percepção', 'Investigação', 'Persuasão', '
 
 const str = z.string().min(1)
 
+function semAcentosLower(v: string): string {
+  return v
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+function normalizarTamanhoBase(val: unknown): unknown {
+  if (typeof val !== 'string') return val
+  const n = semAcentosLower(val)
+  if (['pequeno', 'small', 'miudo', 'minimo', 'minusculo', 'tiny'].includes(n)) return 'Pequeno'
+  if (['medio', 'medium'].includes(n)) return 'Medio'
+  if (['grande', 'large'].includes(n)) return 'Grande'
+  if (['enorme', 'huge', 'imenso', 'colossal', 'gargantuan'].includes(n)) return 'Enorme'
+  return val
+}
+
+function normalizarTipoRegiao(val: unknown): unknown {
+  if (typeof val !== 'string') return val
+  const n = semAcentosLower(val).replace(/[\s-]+/g, '_')
+  if ((TIPOS_REGIAO as readonly string[]).includes(n)) return n
+  return val
+}
+
+function normalizarFaixa(val: unknown): unknown {
+  if (typeof val !== 'string') return val
+  return val.replace(/[–—]/g, '-').trim()
+}
+
 export const MapaSchema = z.object({
   mapa_id: str,
   nome: str,
   imagem_arquivo: str,
   fog_inicial_ativa: z.boolean(),
+  mapa_regional: z.boolean().optional().default(false),
+  px_por_quadrado: z.number().positive().optional(),
 })
 
 export const FaixaEncontroSchema = z.object({
-  faixa: z.string().regex(/^\d+(\s*-\s*\d+)?$/),
+  faixa: z.preprocess(normalizarFaixa, z.string().regex(/^\d+(\s*-\s*\d+)?$/)),
   descricao: str,
 })
 
 export const MiniaturaCapituloSchema = z.object({
   criatura: str,
   max_simultaneo: z.number().int().min(1),
-  tamanho_base: z.enum(TAMANHOS_BASE),
+  tamanho_base: z.preprocess(normalizarTamanhoBase, z.enum(TAMANHOS_BASE)),
   spoiler_oculto: z.boolean(),
 })
 
@@ -64,11 +100,15 @@ export const InimigoSchema = z.object({
   arquetipo_ia: z.string().optional().default('Básica'),
   resumo_tatico: z.string().optional().default(''),
   stat_block_completo: z.string().optional().default(''),
+  recarga: z.string().optional(),
+  acoes_lendarias: z.number().int().min(0).max(5).optional(),
+  acoes_covil: z.boolean().optional(),
 })
 
 export const CombateSchema = z.object({
   tem_encontro: z.boolean(),
   montagem_mesa: z.string().optional().default(''),
+  oculto_por_mascara_id: z.string().nullable().optional().default(null),
   inimigos: z.array(InimigoSchema).default([]),
 })
 
@@ -92,7 +132,7 @@ export const PacoteSchema = z.object({
   campanha_nome: str,
   capitulo_id: str,
   capitulo_nome: str,
-  tipo_regiao: z.enum(TIPOS_REGIAO),
+  tipo_regiao: z.preprocess(normalizarTipoRegiao, z.enum(TIPOS_REGIAO)),
   cartao_inicial_id: z.string().optional(),
   mapas: z.array(MapaSchema).default([]),
   tabela_encontros: z.array(FaixaEncontroSchema).default([]),

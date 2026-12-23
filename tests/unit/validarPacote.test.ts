@@ -10,7 +10,16 @@ describe('validarPacote (validador silencioso)', () => {
     const res = validarPacote(json, new Set(['cripta_moleiro.png']))
     expect(res.ok).toBe(true)
     expect(res.problemas.filter((p) => p.severidade === 'erro')).toHaveLength(0)
-    expect(res.resumo).toEqual({ cartoes: 5, mapas: 1, mascaras: 14, testes: 4 })
+    expect(res.resumo).toEqual({
+      cartoes: 5,
+      mapas: 1,
+      mascaras: 14,
+      testes: 4,
+      saidasOcultas: 1,
+      miniaturasComuns: 1,
+      miniaturasOcultas: 1,
+      avisosSpoiler: 0,
+    })
   })
 
   it('NUNCA vaza textos ocultos ou sentinelas secretas em mensagens de erro ou aviso', () => {
@@ -93,5 +102,100 @@ describe('validarPacote (validador silencioso)', () => {
     const res = validarPacote({ cartoes: [{ id: 'x', conteudo: 'SEGREDO_INJECAO_123' }] })
     expect(res.ok).toBe(false)
     expect(JSON.stringify(res.problemas)).not.toContain('SEGREDO_INJECAO_123')
+  })
+
+  it('normaliza acentos, sinônimos de tamanho, travessões de faixa e tipo de região', () => {
+    const pacote = {
+      schema_version: '1.0',
+      campanha_id: 'camp_norm',
+      campanha_nome: 'Teste Norm',
+      capitulo_id: 'cap_1',
+      capitulo_nome: 'Cap 1',
+      tipo_regiao: 'Cidade Segura',
+      tabela_encontros: [{ faixa: '1–4', descricao: 'Nada' }],
+      miniaturas_capitulo: [
+        { criatura: 'A', max_simultaneo: 1, tamanho_base: 'Médio', spoiler_oculto: false },
+        { criatura: 'B', max_simultaneo: 2, tamanho_base: 'Tiny', spoiler_oculto: false },
+      ],
+      cartoes: [
+        {
+          id: 'vila_01',
+          tipo: 'vila',
+          titulo_neutro: 'Praça da Vila',
+          texto_caixa_visivel: 'Uma praça tranquila ao entardecer.',
+        },
+      ],
+    }
+
+    const res = validarPacote(pacote)
+    expect(res.ok).toBe(true)
+    expect(res.pacote?.tipo_regiao).toBe('cidade_segura')
+    expect(res.pacote?.tabela_encontros[0].faixa).toBe('1-4')
+    expect(res.pacote?.miniaturas_capitulo[0].tamanho_base).toBe('Medio')
+    expect(res.pacote?.miniaturas_capitulo[1].tamanho_base).toBe('Pequeno')
+  })
+
+  it('emite link.quebrado quando combate.oculto_por_mascara_id aponta para máscara inexistente', () => {
+    const pacote = {
+      schema_version: '1.0',
+      campanha_id: 'camp_comb',
+      campanha_nome: 'Teste Comb',
+      capitulo_id: 'cap_1',
+      capitulo_nome: 'Cap 1',
+      tipo_regiao: 'masmorra',
+      cartoes: [
+        {
+          id: 'area_01',
+          tipo: 'sala',
+          titulo_neutro: 'Área 1',
+          texto_caixa_visivel: 'Uma sala silenciosa.',
+          combate: {
+            tem_encontro: true,
+            oculto_por_mascara_id: 'mask_inexistente',
+            inimigos: [],
+          },
+        },
+      ],
+    }
+
+    const res = validarPacote(pacote)
+    expect(res.ok).toBe(false)
+    expect(
+      res.problemas.some(
+        (p) =>
+          p.severidade === 'erro' &&
+          p.codigo === 'link.quebrado' &&
+          p.caminho === 'cartoes[0].combate.oculto_por_mascara_id'
+      )
+    ).toBe(true)
+  })
+
+  it('auditoria cega emite aviso de spoiler sem vazar o termo suspeito detectado', () => {
+    const pacote = {
+      schema_version: '1.0',
+      campanha_id: 'camp_audit',
+      campanha_nome: 'Teste Audit',
+      capitulo_id: 'cap_1',
+      capitulo_nome: 'Cap 1',
+      tipo_regiao: 'masmorra',
+      cartoes: [
+        {
+          id: 'area_01',
+          tipo: 'sala',
+          titulo_neutro: 'Corredor com armadilha antiga',
+          texto_caixa_visivel: 'Um piso rachado exige CD 15 para perceber algo.',
+        },
+      ],
+    }
+
+    const res = validarPacote(pacote)
+    expect(res.ok).toBe(true)
+    const avisos = res.problemas.filter((p) => p.codigo === 'spoiler.termo_suspeito')
+    expect(avisos).toHaveLength(2)
+    expect(res.resumo?.avisosSpoiler).toBe(2)
+
+    const dump = JSON.stringify(res.problemas).toLowerCase()
+    expect(dump).not.toContain('armadilha')
+    expect(dump).not.toContain('cd 15')
   })
 })

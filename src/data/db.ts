@@ -30,6 +30,18 @@ export interface CampaignConfig {
   modoSPenExclusivo: boolean
   ttsRate: number
   ttsVoiceUri: string
+  keepAwake?: boolean
+  mapaADireita?: boolean
+}
+
+export type TipoMarcadorMapa = 'porta_trancada' | 'armadilha' | 'tesouro' | 'nota'
+
+export interface MarcadorMapa {
+  id: string
+  x: number // 0..1
+  y: number // 0..1
+  tipo: TipoMarcadorMapa
+  rotulo?: string
 }
 
 export interface CampaignRecord {
@@ -86,6 +98,10 @@ export interface Combatente {
   fugindoPorMoeda: boolean
   taticoRevelado: boolean
   statBlockRevelado: boolean
+  recarga?: string
+  acoesLendariasMax?: number
+  acoesLendariasRestantes?: number
+  acoesCovil?: boolean
 }
 
 export interface CombateAtivo {
@@ -98,11 +114,13 @@ export interface CombateAtivo {
 export interface ProgressRecord {
   campanhaId: string
   salaAtualId: string
+  salaPorCapitulo?: Record<string, string>
   cartoesDestravados: string[]
   titulosRevelados: string[]
   estadosSalas: Record<string, EstadoSala>
   mascarasReveladas: Record<string, string[]>
   testesOuvirRevelados: Record<string, string[]>
+  notasPorCartao?: Record<string, string>
   decisaoVinculanteAtual: DecisaoVinculante | null
   ticks: number
   descansosCurtosHoje: number
@@ -121,6 +139,8 @@ export interface ProgressRecord {
   acompanhantes: string[]
   missoes: Missao[]
   pinosPorMapa: Record<string, { x: number; y: number }>
+  marcadoresPorMapa?: Record<string, MarcadorMapa[]>
+  reguaPxPorMapa?: Record<string, number>
   mapaAtivoId: string | null
   combateAtivo: CombateAtivo | null
   perseguicaoAtiva: EstadoPerseguicao | null
@@ -218,11 +238,13 @@ export function criarProgressoInicial(pacote: Pacote): ProgressRecord {
   return {
     campanhaId: pacote.campanha_id,
     salaAtualId: inicial.id,
+    salaPorCapitulo: { [pacote.capitulo_id]: inicial.id },
     cartoesDestravados: [inicial.id],
     titulosRevelados: [],
     estadosSalas: { [inicial.id]: 'em_exploracao' },
     mascarasReveladas: {},
     testesOuvirRevelados: {},
+    notasPorCartao: {},
     decisaoVinculanteAtual: null,
     ticks: 0,
     descansosCurtosHoje: 0,
@@ -241,6 +263,8 @@ export function criarProgressoInicial(pacote: Pacote): ProgressRecord {
     acompanhantes: ['Acompanhante'],
     missoes: [],
     pinosPorMapa: {},
+    marcadoresPorMapa: {},
+    reguaPxPorMapa: {},
     mapaAtivoId: inicial.mapa_id ?? pacote.mapas[0]?.mapa_id ?? null,
     combateAtivo: null,
     perseguicaoAtiva: null,
@@ -256,6 +280,8 @@ export function criarConfigPadrao(): CampaignConfig {
     modoSPenExclusivo: false,
     ttsRate: 1.0,
     ttsVoiceUri: '',
+    keepAwake: false,
+    mapaADireita: false,
   }
 }
 

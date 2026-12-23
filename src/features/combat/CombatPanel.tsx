@@ -12,6 +12,8 @@ import {
   Brain,
   Coins,
   Compass,
+  Crown,
+  Dices,
   Plus,
   SkipForward,
   Swords,
@@ -24,7 +26,7 @@ import {
 } from '../../content/rules-dmy/dificuldade'
 import { TABELAS_IA } from '../../content/rules-dmy/iaTatica'
 import { avaliarMoral, calcularPvSolo, limiarMoral33 } from '../../domain/combat/combate'
-import { moeda } from '../../domain/dice'
+import { d, moeda } from '../../domain/dice'
 import type { Combatente } from '../../data/db'
 import { useAppStore } from '../../stores/useAppStore'
 import { RevealGuard } from '../../ui/RevealGuard'
@@ -71,6 +73,8 @@ export function CombatPanel() {
   const [mCa, setMCa] = useState('12')
   const [mDano, setMDano] = useState('4 (1d6+1)')
   const [mArq, setMArq] = useState('Básica (Geral)')
+  const [mRecarga, setMRecarga] = useState('')
+  const [mLendarias, setMLendarias] = useState('0')
 
   if (!campanha || !capituloAtivo || !progresso) return null
 
@@ -106,7 +110,12 @@ export function CombatPanel() {
     if (!combate || combate.combatentes.length === 0) return
     const next = (combate.turnoIdx + 1) % combate.combatentes.length
     const novaRodada = next === 0 ? combate.rodada + 1 : combate.rodada
-    void atualizarCombate({ ...combate, turnoIdx: next, rodada: novaRodada })
+    const atualizados = combate.combatentes.map((c, idx) =>
+      idx === next && c.acoesLendariasMax
+        ? { ...c, acoesLendariasRestantes: c.acoesLendariasMax }
+        : c
+    )
+    void atualizarCombate({ ...combate, combatentes: atualizados, turnoIdx: next, rodada: novaRodada })
   }
 
   const handleAddManual = async (e: React.FormEvent) => {
@@ -114,6 +123,7 @@ export function CombatPanel() {
     if (!mNome.trim()) return
     const pvOrig = Math.max(1, parseInt(mPv, 10) || 1)
     const pvSolo = calcularPvSolo(pvOrig, campanha.dificuldade)
+    const lendMax = Math.max(0, parseInt(mLendarias, 10) || 0)
     await adicionarCombatenteManual({
       nome: mNome.trim(),
       iniciativa: 10,
@@ -125,9 +135,22 @@ export function CombatPanel() {
       arquetipoIa: mArq,
       resumoTatico: '',
       statBlockCompleto: '',
+      recarga: mRecarga.trim() || undefined,
+      acoesLendariasMax: lendMax > 0 ? lendMax : undefined,
+      acoesLendariasRestantes: lendMax > 0 ? lendMax : undefined,
     })
     setMNome('')
+    setMRecarga('')
+    setMLendarias('0')
     setAddOpen(false)
+  }
+
+  const rolarRecarga = (c: Combatente) => {
+    const r = d(6)
+    const faixa = (c.recarga ?? '5-6').replace(/[–—]/g, '-').split('-').map((x) => parseInt(x.trim(), 10))
+    const min = faixa[0] || 5
+    const recarregou = r >= min
+    setToast(`${c.nome} — Recarga (${c.recarga}): d6 = ${r} → ${recarregou ? 'RECARREGOU!' : 'ainda indisponível.'}`)
   }
 
   const jogarMoedaMoral = (c: Combatente) => {
@@ -424,6 +447,62 @@ export function CombatPanel() {
                         </button>
                       )}
 
+                      {/* Controles rápidos de chefes (Recarga / Lendárias / Covil) */}
+                      {(c.recarga || (c.acoesLendariasMax ?? 0) > 0 || c.acoesCovil) && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--accent-amber)]/30 bg-[var(--bg-inset)] px-3 py-2 text-xs">
+                          {c.recarga && (
+                            <button
+                              type="button"
+                              onClick={() => rolarRecarga(c)}
+                              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--accent-amber)]/50 bg-[var(--accent-amber-soft)] px-2.5 font-medium text-[var(--accent-amber)]"
+                            >
+                              <Dices className="h-3.5 w-3.5" />
+                              Recarga {c.recarga}
+                            </button>
+                          )}
+                          {(c.acoesLendariasMax ?? 0) > 0 && (
+                            <div className="flex items-center gap-1.5">
+                              <Crown className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+                              <span className="text-[var(--text-secondary)]">Lendárias:</span>
+                              {Array.from({ length: c.acoesLendariasMax! }).map((_, i) => {
+                                const disponivel = i < (c.acoesLendariasRestantes ?? c.acoesLendariasMax!)
+                                return (
+                                  <button
+                                    key={i}
+                                    type="button"
+                                    onClick={() =>
+                                      updateCombatente(c.id, (x) => ({
+                                        ...x,
+                                        acoesLendariasRestantes: disponivel ? i : i + 1,
+                                      }))
+                                    }
+                                    aria-label={`Ação lendária ${i + 1}`}
+                                    className={`h-6 w-6 rounded-full border text-[10px] font-bold ${
+                                      disponivel
+                                        ? 'border-[var(--accent-amber)] bg-[var(--accent-amber)] text-[#111318]'
+                                        : 'border-[var(--border-strong)] bg-transparent text-[var(--text-muted)]'
+                                    }`}
+                                  >
+                                    {i + 1}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          )}
+                          {c.acoesCovil && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setToast(`${c.nome} — Ação de Covil (Ini 20): 1d3 = ${d(3)} (Cromático) / 1d2 = ${d(2)} (Metálico).`)
+                              }
+                              className="rounded-lg border border-[var(--accent-blue)]/40 bg-[var(--accent-blue)]/10 px-2 py-1 text-[11px] font-medium text-[var(--accent-blue)]"
+                            >
+                              Covil (Ini 20)
+                            </button>
+                          )}
+                        </div>
+                      )}
+
                       {/* Condições rápidas */}
                       <div className="flex flex-wrap gap-1.5">
                         {CONDICOES_RAPIDAS.map((cond) => {
@@ -556,6 +635,28 @@ export function CombatPanel() {
               ))}
             </select>
           </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1">
+              <span className="text-[var(--text-secondary)]">Recarga (opcional)</span>
+              <input
+                value={mRecarga}
+                onChange={(e) => setMRecarga(e.target.value)}
+                placeholder="Ex.: 5-6"
+                className="h-10 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] px-2 text-center text-sm"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[var(--text-secondary)]">Ações Lendárias</span>
+              <input
+                type="number"
+                min={0}
+                max={5}
+                value={mLendarias}
+                onChange={(e) => setMLendarias(e.target.value)}
+                className="h-10 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] px-2 text-center text-sm"
+              />
+            </label>
+          </div>
           <button
             type="submit"
             className="touch-btn w-full rounded-xl bg-[var(--accent-amber)] text-sm font-semibold text-[#111318]"

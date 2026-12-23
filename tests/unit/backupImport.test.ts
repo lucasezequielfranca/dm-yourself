@@ -92,4 +92,56 @@ describe('importação de pacote e backup completo ZIP', () => {
     const j2 = await cleanDb.journal.toArray()
     expect(j2.some((x) => x.tipo === 'flashback')).toBe(true)
   })
+
+  it('importar segundo capítulo na mesma campanha preserva salaPorCapitulo e destrava cartão inicial', async () => {
+    const cap1Zip = fs.readFileSync(path.resolve('public/demo/cripta_moleiro.zip'))
+    const imp1 = await importarPacoteBuffer(cap1Zip, 'cripta_moleiro.zip', testDb)
+    expect(imp1.ok).toBe(true)
+
+    // Simula jogador avançando para area_02 no cap_01
+    await testDb.progress.update('cripta_moleiro', {
+      salaAtualId: 'area_02',
+      cartoesDestravados: ['area_01', 'area_02'],
+    })
+
+    const cap2Json = {
+      schema_version: '1.0',
+      campanha_id: 'cripta_moleiro',
+      campanha_nome: 'A Cripta do Moleiro',
+      capitulo_id: 'cap_02',
+      capitulo_nome: 'Capítulo 2 — O Moinho de Cima',
+      tipo_regiao: 'viagem',
+      cartao_inicial_id: 'c2_area_01',
+      mapas: [],
+      tabela_encontros: [],
+      miniaturas_capitulo: [],
+      cartoes: [
+        {
+          id: 'c2_area_01',
+          tipo: 'evento_estrada',
+          titulo_neutro: 'Trilha do Moinho',
+          texto_caixa_visivel: 'A estrada de terra sobe entre arbustos úmidos.',
+        },
+      ],
+    }
+    const bytes = new TextEncoder().encode(JSON.stringify(cap2Json))
+    const imp2 = await importarPacoteBuffer(bytes, 'cap_02.json', testDb)
+    expect(imp2.ok).toBe(true)
+
+    const prog = await testDb.progress.get('cripta_moleiro')
+    expect(prog?.salaPorCapitulo).toEqual({
+      cap_01: 'area_02',
+      cap_02: 'c2_area_01',
+    })
+    expect(prog?.salaAtualId).toBe('c2_area_01')
+    expect(prog?.cartoesDestravados).toContain('area_01')
+    expect(prog?.cartoesDestravados).toContain('area_02')
+    expect(prog?.cartoesDestravados).toContain('c2_area_01')
+
+    const camp = await testDb.campaigns.get('cripta_moleiro')
+    expect(camp?.capituloAtivoId).toBe('cap_02')
+
+    const journal = await testDb.journal.toArray()
+    expect(journal.some((j) => j.titulo.includes('Capítulo importado: Capítulo 2'))).toBe(true)
+  })
 })

@@ -1,14 +1,16 @@
 /**
- * Folha inferior de Ferramentas: Oráculo MinDCO, Imersão 1d6, Tempo/Descanso e Plot Armour/Recursos.
+ * Folha inferior de Ferramentas: Oráculo MinDCO, Imersão 1d6, Tempo/Descanso,
+ * Plot Armour/Recursos e Recompensas/Serviços.
  */
-import { Clock, Eye, Shield, Sparkles } from 'lucide-react'
+import { Clock, Coins, Eye, Shield, Sparkles } from 'lucide-react'
 import { BottomSheet } from '../../ui/Overlay'
 import { OraclePanel } from '../oracle/OraclePanel'
 import { ImmersionPanel } from '../immersion/ImmersionPanel'
 import { TimePanel } from '../time/TimePanel'
 import { ResourcesPanel } from '../resources/ResourcesPanel'
+import { RewardsPanel } from '../rewards/RewardsPanel'
 
-export type AbaFerramenta = 'oraculo' | 'imersao' | 'tempo' | 'recursos'
+export type AbaFerramenta = 'oraculo' | 'imersao' | 'tempo' | 'recursos' | 'recompensas'
 
 interface ToolsSheetProps {
   open: boolean
@@ -18,10 +20,11 @@ interface ToolsSheetProps {
 }
 
 const ABAS: { id: AbaFerramenta; rotulo: string; icon: typeof Sparkles }[] = [
-  { id: 'oraculo', rotulo: 'Oráculo MinDCO', icon: Sparkles },
+  { id: 'oraculo', rotulo: 'Oráculo', icon: Sparkles },
   { id: 'imersao', rotulo: 'Imersão 1d6', icon: Eye },
-  { id: 'tempo', rotulo: 'Tempo & Descanso', icon: Clock },
-  { id: 'recursos', rotulo: 'Recursos & Plot', icon: Shield },
+  { id: 'tempo', rotulo: 'Tempo', icon: Clock },
+  { id: 'recursos', rotulo: 'Recursos', icon: Shield },
+  { id: 'recompensas', rotulo: 'Recompensas', icon: Coins },
 ]
 
 export function ToolsSheet({ open, aba, onAbaChange, onClose }: ToolsSheetProps) {
@@ -30,10 +33,10 @@ export function ToolsSheet({ open, aba, onAbaChange, onClose }: ToolsSheetProps)
       open={open}
       onClose={onClose}
       title="Ferramentas DM Yourself"
-      subtitle="Oráculo, imersão sensorial, tempo e salvaguardas"
+      subtitle="Oráculo, imersão sensorial, tempo, salvaguardas e recompensas"
     >
       <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
           {ABAS.map((a) => {
             const Icon = a.icon
             const ativa = aba === a.id
@@ -42,13 +45,13 @@ export function ToolsSheet({ open, aba, onAbaChange, onClose }: ToolsSheetProps)
                 key={a.id}
                 type="button"
                 onClick={() => onAbaChange(a.id)}
-                className={`touch-btn-sm inline-flex items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold ${
+                className={`touch-btn-sm inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold ${
                   ativa
                     ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
+                <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{a.rotulo}</span>
               </button>
             )
@@ -60,6 +63,7 @@ export function ToolsSheet({ open, aba, onAbaChange, onClose }: ToolsSheetProps)
           {aba === 'imersao' && <ImmersionPanel />}
           {aba === 'tempo' && <TimePanel />}
           {aba === 'recursos' && <ResourcesPanel />}
+          {aba === 'recompensas' && <RewardsPanel />}
         </div>
       </div>
     </BottomSheet>

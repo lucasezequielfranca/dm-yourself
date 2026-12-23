@@ -162,6 +162,43 @@ export async function importarPacoteBuffer(
           titulo: 'Campanha iniciada',
           detalhe: `Entrada em ${cartaoIni?.titulo_neutro ?? prog.salaAtualId} (${pacote.capitulo_nome}).`,
         })
+      } else {
+        const iniId = pacote.cartao_inicial_id ?? pacote.cartoes[0].id
+        const capAnteriorId = existingCamp?.capituloAtivoId
+        const salaPorCap = { ...(existingProg.salaPorCapitulo ?? {}) }
+        if (capAnteriorId) {
+          salaPorCap[capAnteriorId] = existingProg.salaAtualId
+        }
+        const salaDoCap = salaPorCap[pacote.capitulo_id]
+        const salaAlvoId =
+          salaDoCap && pacote.cartoes.some((c) => c.id === salaDoCap) ? salaDoCap : iniId
+        salaPorCap[pacote.capitulo_id] = salaAlvoId
+
+        const destravados = new Set(existingProg.cartoesDestravados)
+        const eraNovoNoCap = !destravados.has(salaAlvoId)
+        destravados.add(salaAlvoId)
+        const estados = { ...existingProg.estadosSalas }
+        if (!estados[salaAlvoId]) estados[salaAlvoId] = 'em_exploracao'
+        const cartaoAlvo = pacote.cartoes.find((c) => c.id === salaAlvoId)
+
+        await database.progress.put({
+          ...existingProg,
+          salaAtualId: salaAlvoId,
+          salaPorCapitulo: salaPorCap,
+          cartoesDestravados: Array.from(destravados),
+          estadosSalas: estados,
+          mapaAtivoId: cartaoAlvo?.mapa_id ?? pacote.mapas[0]?.mapa_id ?? existingProg.mapaAtivoId,
+        })
+        if (eraNovoNoCap) {
+          await database.journal.add({
+            campanhaId: pacote.campanha_id,
+            createdAt: now,
+            tipo: 'auto',
+            cartaoId: salaAlvoId,
+            titulo: `Capítulo importado: ${pacote.capitulo_nome}`,
+            detalhe: `Entrada em ${cartaoAlvo?.titulo_neutro ?? salaAlvoId}.`,
+          })
+        }
       }
     }
   )
