@@ -51,6 +51,12 @@ function normalizarFaixa(val: unknown): unknown {
   return val.replace(/[–—]/g, '-').trim()
 }
 
+export const PosicaoMapaSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  raio: z.number().min(0.03).max(0.5).optional(),
+})
+
 export const MapaSchema = z.object({
   mapa_id: str,
   nome: str,
@@ -58,6 +64,7 @@ export const MapaSchema = z.object({
   fog_inicial_ativa: z.boolean(),
   mapa_regional: z.boolean().optional().default(false),
   px_por_quadrado: z.number().positive().optional(),
+  ponto_inicial: PosicaoMapaSchema.nullable().optional(),
 })
 
 export const FaixaEncontroSchema = z.object({
@@ -118,6 +125,7 @@ export const CartaoSchema = z.object({
   titulo_neutro: str,
   titulo_original_oculto: z.string().optional().default(''),
   mapa_id: z.string().nullable().optional(),
+  posicao_mapa: PosicaoMapaSchema.nullable().optional(),
   texto_caixa_visivel: z.string().default(''),
   saidas_visiveis: z.array(SaidaSchema).default([]),
   saidas_ocultas: z.array(SaidaOcultaSchema).optional().default([]),
@@ -147,6 +155,7 @@ export type Mascara = z.infer<typeof MascaraSchema>
 export type TesteSilencioso = z.infer<typeof TesteSilenciosoSchema>
 export type Inimigo = z.infer<typeof InimigoSchema>
 export type Mapa = z.infer<typeof MapaSchema>
+export type PosicaoMapa = z.infer<typeof PosicaoMapaSchema>
 export type MiniaturaCapitulo = z.infer<typeof MiniaturaCapituloSchema>
 export type FaixaEncontro = z.infer<typeof FaixaEncontroSchema>
 export type TipoRegiao = (typeof TIPOS_REGIAO)[number]

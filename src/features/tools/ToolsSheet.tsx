@@ -1,16 +1,23 @@
 /**
  * Folha inferior de Ferramentas: Oráculo MinDCO, Imersão 1d6, Tempo/Descanso,
- * Plot Armour/Recursos e Recompensas/Serviços.
+ * Plot Armour/Recursos, Recompensas/Serviços e Cola Rápida (DM Yourself).
  */
-import { Clock, Coins, Eye, Shield, Sparkles } from 'lucide-react'
+import { BookOpenCheck, Clock, Coins, Eye, Shield, Sparkles } from 'lucide-react'
 import { BottomSheet } from '../../ui/Overlay'
 import { OraclePanel } from '../oracle/OraclePanel'
 import { ImmersionPanel } from '../immersion/ImmersionPanel'
 import { TimePanel } from '../time/TimePanel'
 import { ResourcesPanel } from '../resources/ResourcesPanel'
 import { RewardsPanel } from '../rewards/RewardsPanel'
+import { QuickReferencePanel } from './QuickReferencePanel'
 
-export type AbaFerramenta = 'oraculo' | 'imersao' | 'tempo' | 'recursos' | 'recompensas'
+export type AbaFerramenta =
+  | 'oraculo'
+  | 'imersao'
+  | 'tempo'
+  | 'recursos'
+  | 'recompensas'
+  | 'cola'
 
 interface ToolsSheetProps {
   open: boolean
@@ -25,6 +32,7 @@ const ABAS: { id: AbaFerramenta; rotulo: string; icon: typeof Sparkles }[] = [
   { id: 'tempo', rotulo: 'Tempo', icon: Clock },
   { id: 'recursos', rotulo: 'Recursos', icon: Shield },
   { id: 'recompensas', rotulo: 'Recompensas', icon: Coins },
+  { id: 'cola', rotulo: 'Cola Rápida', icon: BookOpenCheck },
 ]
 
 export function ToolsSheet({ open, aba, onAbaChange, onClose }: ToolsSheetProps) {
@@ -33,10 +41,10 @@ export function ToolsSheet({ open, aba, onAbaChange, onClose }: ToolsSheetProps)
       open={open}
       onClose={onClose}
       title="Ferramentas DM Yourself"
-      subtitle="Oráculo, imersão sensorial, tempo, salvaguardas e recompensas"
+      subtitle="Oráculo, imersão, tempo, salvaguardas, recompensas e cola rápida"
     >
       <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-6">
           {ABAS.map((a) => {
             const Icon = a.icon
             const ativa = aba === a.id
@@ -45,7 +53,7 @@ export function ToolsSheet({ open, aba, onAbaChange, onClose }: ToolsSheetProps)
                 key={a.id}
                 type="button"
                 onClick={() => onAbaChange(a.id)}
-                className={`touch-btn-sm inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold ${
+                className={`touch-btn-sm inline-flex items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold ${
                   ativa
                     ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -64,6 +72,7 @@ export function ToolsSheet({ open, aba, onAbaChange, onClose }: ToolsSheetProps)
           {aba === 'tempo' && <TimePanel />}
           {aba === 'recursos' && <ResourcesPanel />}
           {aba === 'recompensas' && <RewardsPanel />}
+          {aba === 'cola' && <QuickReferencePanel />}
         </div>
       </div>
     </BottomSheet>

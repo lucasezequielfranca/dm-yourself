@@ -3,11 +3,14 @@
  * calculadoras rápidas sem virar ficha automatizada.
  */
 import { useState } from 'react'
-import { Coins, Sparkles, Store } from 'lucide-react'
+import { Coins, Sparkles, Store, Users } from 'lucide-react'
 import {
   calcularServicoMagiaNpc,
   calcularXpSoloPorPj,
   calcularXpSoloTotal,
+  custoRecrutarSidekick,
+  dividirTesouroSolo,
+  rolarCompradorSuspeito,
   TABELA_LOJAS_MAGICAS,
 } from '../../domain/rules/recompensas'
 import { d } from '../../domain/dice'
@@ -21,9 +24,16 @@ export function RewardsPanel() {
   const [matCons, setMatCons] = useState('0')
   const [matNaoCons, setMatNaoCons] = useState('0')
 
+  const [ouroTotal, setOuroTotal] = useState('100')
+  const [nivelPj, setNivelPj] = useState('2')
+  const [modComprador, setModComprador] = useState('0')
+  const [resComprador, setResComprador] = useState<{ d100: number; total: number; roubado: boolean } | null>(null)
+
   const xpNum = parseInt(xpInput, 10) || 0
   const resTotal = calcularXpSoloTotal(xpNum)
   const resPorPj = calcularXpSoloPorPj(xpNum)
+  const divisao = dividirTesouroSolo(parseFloat(ouroTotal) || 0)
+  const custoSidekick = custoRecrutarSidekick(parseInt(nivelPj, 10) || 1)
 
   const resMagia = calcularServicoMagiaNpc(
     nivelMagia,
@@ -94,6 +104,51 @@ export function RewardsPanel() {
           Em campanhas por <strong>Marcos (Milestones)</strong>: mantenha o PJ e o Acompanhante <strong>1 nível acima</strong> do recomendado.
         </p>
       </section>
+
+      {/* Divisão 50/50 & Recrutar Sidekick */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <section className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 text-xs">
+          <div className="flex items-center gap-2 font-semibold uppercase tracking-wider text-[var(--accent-amber)]">
+            <Coins className="h-4 w-4" />
+            Divisão 50/50 (p. 43)
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={0}
+              value={ouroTotal}
+              onChange={(e) => setOuroTotal(e.target.value)}
+              aria-label="Ouro total"
+              className="h-10 w-24 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-center font-semibold"
+            />
+            <span className="text-[var(--text-secondary)]">
+              po → <strong className="text-[var(--text-primary)]">{divisao.pj}</strong> PJ /{' '}
+              <strong className="text-[var(--text-primary)]">{divisao.sidekick}</strong> Acomp.
+            </span>
+          </div>
+        </section>
+
+        <section className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 text-xs">
+          <div className="flex items-center gap-2 font-semibold uppercase tracking-wider text-[var(--accent-blue)]">
+            <Users className="h-4 w-4" />
+            Recrutar Sidekick (p. 6)
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={1}
+              max={20}
+              value={nivelPj}
+              onChange={(e) => setNivelPj(e.target.value)}
+              aria-label="Nível do PJ"
+              className="h-10 w-20 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-center font-semibold"
+            />
+            <span className="text-[var(--text-secondary)]">
+              nível → <strong className="text-[var(--text-primary)]">{custoSidekick} po</strong> adiantado
+            </span>
+          </div>
+        </section>
+      </div>
 
       {/* Serviços de conjuração */}
       <section className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
@@ -176,11 +231,11 @@ export function RewardsPanel() {
         </div>
       </section>
 
-      {/* Lojas e tesouros */}
+      {/* Lojas, comprador suspeito e economia */}
       <section className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 text-xs">
         <div className="flex items-center gap-2 font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
           <Store className="h-4 w-4 text-[var(--accent-amber)]" />
-          Lojas mágicas &amp; divisão de tesouro
+          Lojas mágicas &amp; comprador suspeito
         </div>
         <div className="space-y-1.5">
           {TABELA_LOJAS_MAGICAS.map((l) => (
@@ -190,6 +245,34 @@ export function RewardsPanel() {
             </div>
           ))}
         </div>
+
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+          <span className="text-[var(--text-secondary)]">Comprador suspeito (d100 + mod raridade, ≤25 golpe):</span>
+          <input
+            type="number"
+            value={modComprador}
+            onChange={(e) => setModComprador(e.target.value)}
+            aria-label="Modificador de raridade"
+            className="h-8 w-16 rounded-md border border-[var(--border-strong)] bg-[var(--bg-inset)] px-2 text-center"
+          />
+          <button
+            type="button"
+            onClick={() => setResComprador(rolarCompradorSuspeito(parseInt(modComprador, 10) || 0))}
+            className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1.5 font-semibold text-[var(--accent-amber)]"
+          >
+            Rolar d100
+          </button>
+          {resComprador && (
+            <span
+              className={`font-semibold ${
+                resComprador.roubado ? 'text-[var(--accent-red)]' : 'text-[var(--accent-green)]'
+              }`}
+            >
+              d100={resComprador.d100} → {resComprador.total} ({resComprador.roubado ? 'GOLPE! Item sumiu' : 'Seguro'})
+            </span>
+          )}
+        </div>
+
         <ul className="space-y-1 pt-1 text-[11px] text-[var(--text-muted)]">
           <li>• Divida ouro, gemas e itens mágicos igualmente com o Acompanhante.</li>
           <li>• Itens mundanos vendidos rendem 50% do preço do PHB; despesa diária padrão: 1 po/dia.</li>

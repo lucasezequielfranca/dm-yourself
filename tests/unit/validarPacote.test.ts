@@ -198,4 +198,47 @@ describe('validarPacote (validador silencioso)', () => {
     expect(dump).not.toContain('armadilha')
     expect(dump).not.toContain('cd 15')
   })
+
+  it('aceita ponto_inicial e posicao_mapa válidos e rejeita coordenadas fora de [0,1]', () => {
+    const invalido = {
+      schema_version: '1.0',
+      campanha_id: 'camp_pos',
+      campanha_nome: 'Teste Pos',
+      capitulo_id: 'cap_1',
+      capitulo_nome: 'Cap 1',
+      tipo_regiao: 'masmorra',
+      mapas: [
+        {
+          mapa_id: 'm1',
+          nome: 'M1',
+          imagem_arquivo: 'm1.png',
+          fog_inicial_ativa: true,
+          ponto_inicial: { x: 1.5, y: 0.2, raio: 0.1 },
+        },
+      ],
+      cartoes: [
+        {
+          id: 'area_01',
+          tipo: 'sala',
+          titulo_neutro: 'Área 1',
+          mapa_id: 'm1',
+          posicao_mapa: { x: 0.25, y: 0.75, raio: 0.12 },
+          texto_caixa_visivel: 'Uma sala tranquila.',
+        },
+      ],
+    }
+
+    const resInv = validarPacote(invalido)
+    expect(resInv.ok).toBe(false)
+    expect(resInv.problemas.some((p) => p.caminho.includes('ponto_inicial.x'))).toBe(true)
+
+    const valido = {
+      ...invalido,
+      mapas: [{ ...invalido.mapas[0], ponto_inicial: { x: 0.25, y: 0.75, raio: 0.12 } }],
+    }
+    const resVal = validarPacote(valido)
+    expect(resVal.ok).toBe(true)
+    expect(resVal.pacote?.mapas[0].ponto_inicial).toEqual({ x: 0.25, y: 0.75, raio: 0.12 })
+    expect(resVal.pacote?.cartoes[0].posicao_mapa).toEqual({ x: 0.25, y: 0.75, raio: 0.12 })
+  })
 })

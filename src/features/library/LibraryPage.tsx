@@ -98,9 +98,9 @@ export function LibraryPage({
       <header className="sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <img src="./favicon.svg" alt="" className="h-10 w-10 rounded-xl" />
+            <img src="./favicon.svg" alt="" className="h-10 w-10 rounded-xl shadow-md" />
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
+              <h1 className="folio-title text-xl font-bold text-[var(--text-primary)]">
                 DM Yourself
               </h1>
               <p className="text-xs text-[var(--text-secondary)]">
@@ -131,13 +131,13 @@ export function LibraryPage({
 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6">
         {/* Ações de importação */}
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <div className="max-w-xl space-y-1">
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--accent-amber)]">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--accent-amber)]/25 bg-[var(--bg-parchment-dark)] p-6">
+          <div className="max-w-xl space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-[var(--accent-amber)]">
               <Shield className="h-3.5 w-3.5" />
               100% Offline &amp; Protegido contra Spoilers
             </div>
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            <h2 className="folio-title text-lg font-semibold text-[var(--text-primary)]">
               Importar pacote de capítulo
             </h2>
             <p className="text-sm text-[var(--text-secondary)]">
@@ -157,7 +157,7 @@ export function LibraryPage({
               type="button"
               disabled={importando}
               onClick={() => fileRef.current?.click()}
-              className="touch-btn inline-flex items-center gap-2 rounded-xl bg-[var(--accent-amber)] px-5 text-sm font-semibold text-[#111318] hover:brightness-105 disabled:opacity-50"
+              className="touch-btn inline-flex items-center gap-2 rounded-xl bg-[var(--accent-amber)] px-5 text-sm font-semibold text-[#11100d] hover:brightness-105 disabled:opacity-50"
             >
               <FolderPlus className="h-4 w-4" />
               Importar Pacote
@@ -221,7 +221,7 @@ export function LibraryPage({
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <h3 className="truncate text-lg font-semibold text-[var(--text-primary)]">
+                          <h3 className="folio-title truncate text-lg font-semibold text-[var(--text-primary)]">
                             {camp.nome}
                           </h3>
                           <p className="truncate text-xs text-[var(--text-secondary)]">
@@ -233,24 +233,41 @@ export function LibraryPage({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--bg-inset)] p-3 text-xs">
-                        <div>
-                          <div className="text-[var(--text-muted)]">Sala atual</div>
-                          <div className="truncate font-medium text-[var(--text-primary)]">
-                            {salaAtual?.titulo_neutro ?? '—'}
+                      <div className="space-y-2 rounded-xl bg-[var(--bg-inset)] p-3 text-xs">
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <div className="text-[var(--text-muted)]">Sala atual</div>
+                            <div className="truncate font-medium text-[var(--text-primary)]">
+                              {salaAtual?.titulo_neutro ?? '—'}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-[var(--text-muted)]">Destravadas</div>
+                            <div className="tabular-nums font-medium text-[var(--text-primary)]">
+                              {prog?.cartoesDestravados.length ?? 0}/{capAtivo?.pacote.cartoes.length ?? 0}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-[var(--text-muted)]">Tempo</div>
+                            <div className="tabular-nums font-medium text-[var(--text-primary)]">
+                              {prog?.ticks ?? 0} ticks ({(prog?.ticks ?? 0) * 5} min)
+                            </div>
                           </div>
                         </div>
-                        <div>
-                          <div className="text-[var(--text-muted)]">Destravadas</div>
-                          <div className="font-medium text-[var(--text-primary)]">
-                            {prog?.cartoesDestravados.length ?? 0}/{capAtivo?.pacote.cartoes.length ?? 0}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-[var(--text-muted)]">Tempo</div>
-                          <div className="font-medium text-[var(--text-primary)]">
-                            {prog?.ticks ?? 0} ticks ({(prog?.ticks ?? 0) * 5} min)
-                          </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-surface)]">
+                          <div
+                            className="h-full rounded-full bg-[var(--accent-amber)] transition-all"
+                            style={{
+                              width: `${Math.min(
+                                100,
+                                Math.round(
+                                  ((prog?.cartoesDestravados.length ?? 0) /
+                                    Math.max(1, capAtivo?.pacote.cartoes.length ?? 1)) *
+                                    100
+                                )
+                              )}%`,
+                            }}
+                          />
                         </div>
                       </div>
                     </div>

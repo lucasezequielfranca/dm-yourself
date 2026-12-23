@@ -178,6 +178,18 @@ export function OraclePanel() {
               ` ${resultado.modificadorMaiores > 0 ? '+' : ''}${resultado.modificadorMaiores}`}{' '}
             = <strong>{resultado.resultadoFinal}</strong>
           </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--accent-amber)]/25 pt-2.5 text-[11px]">
+            <span className="text-[var(--text-secondary)]">
+              Para definir a CD de uma tarefa recém-liberada, faça uma 2ª rolagem (p. 46):
+            </span>
+            <button
+              type="button"
+              onClick={() => void executar()}
+              className="rounded-lg border border-[var(--accent-amber)]/50 bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--accent-amber)] hover:bg-[var(--accent-amber-soft)]"
+            >
+              Rolar CD (2ª rolagem)
+            </button>
+          </div>
         </div>
       )}
 

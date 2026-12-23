@@ -3,10 +3,13 @@ import {
   calcularServicoMagiaNpc,
   calcularXpSoloPorPj,
   calcularXpSoloTotal,
+  custoRecrutarSidekick,
+  dividirTesouroSolo,
+  rolarCompradorSuspeito,
   TABELA_LOJAS_MAGICAS,
 } from '../../src/domain/rules/recompensas'
 
-describe('recompensas (DM Yourself pp. 43–44)', () => {
+describe('recompensas (DM Yourself pp. 6, 43–44)', () => {
   it('calcula XP solo a partir do total do encontro (75% dividido por 2)', () => {
     expect(calcularXpSoloTotal(400)).toEqual({
       xpTotalPool: 300,
@@ -40,5 +43,20 @@ describe('recompensas (DM Yourself pp. 43–44)', () => {
 
   it('expõe a tabela de lojas mágicas completa', () => {
     expect(TABELA_LOJAS_MAGICAS).toHaveLength(3)
+  })
+
+  it('divide tesouro 50/50 entre PJ e Acompanhante', () => {
+    expect(dividirTesouroSolo(100)).toEqual({ pj: 50, sidekick: 50 })
+    expect(dividirTesouroSolo(101)).toEqual({ pj: 50.5, sidekick: 50.5 })
+  })
+
+  it('calcula custo adiantado para recrutar Sidekick (nível × 10 po)', () => {
+    expect(custoRecrutarSidekick(3)).toBe(30)
+    expect(custoRecrutarSidekick(0)).toBe(10)
+  })
+
+  it('avalia risco de comprador suspeito (d100 + mod ≤ 25 = golpe)', () => {
+    expect(rolarCompradorSuspeito(0, 25)).toEqual({ d100: 25, total: 25, roubado: true })
+    expect(rolarCompradorSuspeito(10, 20)).toEqual({ d100: 20, total: 30, roubado: false })
   })
 })

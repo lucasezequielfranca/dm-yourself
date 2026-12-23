@@ -66,12 +66,27 @@ function validar(data, imagensZip) {
   const regiaoNorm = typeof data.tipo_regiao === 'string' ? normStr(data.tipo_regiao).replace(/[\s-]+/g, '_') : ''
   if (!TIPOS_REGIAO.has(regiaoNorm)) err('tipo_regiao', 'valor.invalido', 'Tipo de região fora da lista permitida.')
 
+  const validarPosicao = (pos, campo) => {
+    if (pos == null) return
+    if (typeof pos !== 'object') {
+      err(campo, 'schema.tipo', 'Posição de mapa inválida.')
+      return
+    }
+    if (typeof pos.x !== 'number' || pos.x < 0 || pos.x > 1 || typeof pos.y !== 'number' || pos.y < 0 || pos.y > 1) {
+      err(campo, 'valor.invalido', 'Coordenadas x e y devem estar entre 0 e 1.')
+    }
+    if (pos.raio !== undefined && (typeof pos.raio !== 'number' || pos.raio < 0.03 || pos.raio > 0.5)) {
+      err(`${campo}.raio`, 'valor.invalido', 'Raio da sala deve estar entre 0.03 e 0.5.')
+    }
+  }
+
   const mapas = Array.isArray(data.mapas) ? data.mapas : []
   const mapaIds = new Set()
   mapas.forEach((m, i) => {
     if (!m?.mapa_id) err(`mapas[${i}].mapa_id`, 'campo.obrigatorio', 'ID de mapa ausente.')
     else if (mapaIds.has(m.mapa_id)) err(`mapas[${i}].mapa_id`, 'id.duplicado', `ID de mapa duplicado: ${m.mapa_id}`)
     else mapaIds.add(m.mapa_id)
+    validarPosicao(m?.ponto_inicial, `mapas[${i}].ponto_inicial`)
     if (imagensZip && m?.imagem_arquivo && !imagensZip.has(baseName(m.imagem_arquivo))) {
       av(`mapas[${i}].imagem_arquivo`, 'imagem.ausente', `Imagem do mapa ${m.mapa_id} ausente no ZIP.`)
     }
@@ -113,6 +128,7 @@ function validar(data, imagensZip) {
     if (c?.mapa_id && !mapaIds.has(c.mapa_id)) {
       err(`${base}.mapa_id`, 'link.quebrado', `Cartão ${c.id}: mapa inexistente ${c.mapa_id}.`)
     }
+    validarPosicao(c?.posicao_mapa, `${base}.posicao_mapa`)
 
     checarSpoiler(`${base}.titulo_neutro`, c?.titulo_neutro, `Cartão ${c?.id}`)
     checarSpoiler(`${base}.texto_caixa_visivel`, c?.texto_caixa_visivel, `Cartão ${c?.id}`)

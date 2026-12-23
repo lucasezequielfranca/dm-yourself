@@ -66,6 +66,7 @@ export function CombatPanel() {
   const [inicioOpen, setInicioOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [iaCtx, setIaCtx] = useState<{ arquetipo?: string; nome?: string; pvBaixo?: boolean }>({})
+  const [condPickerId, setCondPickerId] = useState<string | null>(null)
 
   // Form inimigo manual (ex.: Monstro Errante)
   const [mNome, setMNome] = useState('')
@@ -232,7 +233,8 @@ export function CombatPanel() {
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
                 Dificuldade atual: <strong>{DIFICULDADES[campanha.dificuldade].nome}</strong> — inimigos entram com{' '}
-                {campanha.dificuldade === 'dificil' ? '100%' : '75% (arred. p/ cima)'} dos PV, dano médio e sem crítico ×2.
+                {campanha.dificuldade === 'dificil' ? '100%' : '75% (arred. p/ cima)'} dos PV, dano médio e sem crítico ×2. Contar grupo como{' '}
+                <strong>{campanha.dificuldade === 'dificil' ? '4 PJs' : '3 PJs'}</strong>.
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 {cartao?.combate?.tem_encontro && (
@@ -503,32 +505,61 @@ export function CombatPanel() {
                         </div>
                       )}
 
-                      {/* Condições rápidas */}
-                      <div className="flex flex-wrap gap-1.5">
-                        {CONDICOES_RAPIDAS.map((cond) => {
-                          const ativa = c.condicoes.includes(cond)
-                          return (
+                      {/* Condições compactas */}
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {c.condicoes.map((cond) => (
                             <button
                               key={cond}
                               type="button"
                               onClick={() =>
                                 updateCombatente(c.id, (x) => ({
                                   ...x,
-                                  condicoes: ativa
-                                    ? x.condicoes.filter((y) => y !== cond)
-                                    : [...x.condicoes, cond],
+                                  condicoes: x.condicoes.filter((y) => y !== cond),
                                 }))
                               }
-                              className={`rounded-md border px-2 py-1 text-[10px] ${
-                                ativa
-                                  ? 'border-[var(--accent-blue)] bg-[var(--accent-blue)]/20 text-[var(--accent-blue)]'
-                                  : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                              }`}
+                              className="inline-flex items-center gap-1 rounded-md border border-[var(--accent-blue)]/60 bg-[var(--accent-blue)]/18 px-2 py-0.5 text-[10px] font-medium text-[var(--accent-blue)]"
+                              title="Toque para remover condição"
                             >
-                              {cond}
+                              {cond} ×
                             </button>
-                          )
-                        })}
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => setCondPickerId((prev) => (prev === c.id ? null : c.id))}
+                            className="rounded-md border border-dashed border-[var(--border-strong)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)] hover:border-[var(--accent-amber)]/50 hover:text-[var(--text-primary)]"
+                          >
+                            {condPickerId === c.id ? 'Fechar condições' : '+ Condição'}
+                          </button>
+                        </div>
+                        {condPickerId === c.id && (
+                          <div className="flex flex-wrap gap-1.5 rounded-lg bg-[var(--bg-inset)] p-2">
+                            {CONDICOES_RAPIDAS.map((cond) => {
+                              const ativa = c.condicoes.includes(cond)
+                              return (
+                                <button
+                                  key={cond}
+                                  type="button"
+                                  onClick={() =>
+                                    updateCombatente(c.id, (x) => ({
+                                      ...x,
+                                      condicoes: ativa
+                                        ? x.condicoes.filter((y) => y !== cond)
+                                        : [...x.condicoes, cond],
+                                    }))
+                                  }
+                                  className={`rounded-md border px-2 py-1 text-[10px] ${
+                                    ativa
+                                      ? 'border-[var(--accent-blue)] bg-[var(--accent-blue)]/20 text-[var(--accent-blue)]'
+                                      : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                  }`}
+                                >
+                                  {cond}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )}
                       </div>
 
                       {/* Resumo tático e Stat Block recolhidos em tarja */}

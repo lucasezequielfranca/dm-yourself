@@ -11,6 +11,7 @@ import {
   type CombateAtivo,
   type ContadorCustom,
   type DecisaoVinculante,
+  type IdentidadeSolo,
   type JournalRecord,
   type MarcadorMapa,
   type Missao,
@@ -56,7 +57,7 @@ interface AppState {
   recarregarAssets: () => Promise<void>
 
   // Navegação e cartões
-  entrarCartao: (cartaoId: string, somarTickSeNovo?: boolean) => Promise<void>
+  entrarCartao: (cartaoId: string, somarTickSeNovo?: boolean, ticksOverride?: number) => Promise<void>
   revelarMascara: (cartaoId: string, mascaraId: string) => Promise<void>
   ocultarMascara: (cartaoId: string, mascaraId: string) => Promise<void>
   revelarMultiplasMascaras: (cartaoId: string, mascaraIds: string[]) => Promise<void>
@@ -67,8 +68,17 @@ interface AppState {
   revelarMontagemMesa: (cartaoId: string) => Promise<void>
   revelarChefeMiniatura: (idChave: string) => Promise<void>
 
-  // Binding Decision & Comportamentos
-  firmarDecisao: (acoesIds: string[], textoLivre: string, somarTick: boolean, viaHindsight?: boolean) => Promise<void>
+  // Binding Decision, Identidade Solo & Comportamentos
+  firmarDecisao: (
+    acoesIds: string[],
+    textoLivre: string,
+    somarTick: boolean,
+    viaHindsight?: boolean,
+    mascarasEscolhidasIds?: string[]
+  ) => Promise<void>
+  atualizarIdentidadeSolo: (identidade: IdentidadeSolo) => Promise<void>
+  atualizarDeclaracaoIntencao: (texto: string) => Promise<void>
+  atualizarHoraInGame: (hora: string) => Promise<void>
   toggleComportamentoTempo: (id: string) => Promise<{ ok: boolean; motivo?: string }>
   atualizarComportamentoNaoTempo: (campo: keyof ComportamentosNaoTempo, valor: string) => Promise<void>
   adicionarComportamentoPessoal: (texto: string) => Promise<void>
@@ -113,6 +123,7 @@ interface AppState {
   adicionarMarcadorMapa: (mapaId: string, m: Omit<MarcadorMapa, 'id'>) => Promise<void>
   removerMarcadorMapa: (mapaId: string, marcadorId: string) => Promise<void>
   definirReguaPx: (mapaId: string, px: number) => Promise<void>
+  marcarSalaReveladaNoMapa: (cartaoId: string) => Promise<void>
 
   // Combate & Perseguição
   iniciarCombateDoCartao: (cartao: Cartao) => Promise<void>
@@ -254,7 +265,7 @@ export const useAppStore = create<AppState>((set, get) => {
       if (progresso) set({ progresso: { ...progresso } })
     },
 
-    entrarCartao: async (cartaoId, somarTickSeNovo = true) => {
+    entrarCartao: async (cartaoId, somarTickSeNovo = true, ticksOverride) => {
       const { progresso, campanha, capituloAtivo } = get()
       const pac = pacoteAtivo()
       if (!progresso || !campanha || !pac) return
@@ -272,20 +283,28 @@ export const useAppStore = create<AppState>((set, get) => {
       const salaPorCap = { ...(progresso.salaPorCapitulo ?? {}) }
       if (capituloAtivo) salaPorCap[capituloAtivo.capituloId] = cartaoId
 
+      const pinosPorMapa = { ...progresso.pinosPorMapa }
+      const jaReveladaMapa = (progresso.salasReveladasNoMapa ?? []).includes(cartaoId)
+      if (cartao.mapa_id && cartao.posicao_mapa && (!jaDestravado || !jaReveladaMapa)) {
+        pinosPorMapa[cartao.mapa_id] = { x: cartao.posicao_mapa.x, y: cartao.posicao_mapa.y }
+      }
+
       const prox: ProgressRecord = {
         ...progresso,
         salaAtualId: cartaoId,
         salaPorCapitulo: salaPorCap,
         cartoesDestravados: destravados,
         estadosSalas,
+        pinosPorMapa,
         mapaAtivoId: cartao.mapa_id ?? progresso.mapaAtivoId,
       }
       await persistProgress(prox)
 
       if (!jaDestravado) {
         await logDiario(campanha.id, 'auto', `Entrou em ${cartao.titulo_neutro}`, `Nova área destravada (${cartao.tipo}).`, cartaoId)
-        if (somarTickSeNovo && campanha.config.registroTempoAtivo && cartao.tipo !== 'npc') {
-          await get().somarTicks(1, `Entrada em ${cartao.titulo_neutro}`)
+        const deltaTicks = ticksOverride !== undefined ? ticksOverride : somarTickSeNovo && cartao.tipo !== 'npc' ? 1 : 0
+        if (deltaTicks > 0 && campanha.config.registroTempoAtivo) {
+          await get().somarTicks(deltaTicks, `Entrada em ${cartao.titulo_neutro}`)
         }
       }
     },
@@ -385,34 +404,93 @@ export const useAppStore = create<AppState>((set, get) => {
       })
     },
 
-    firmarDecisao: async (acoesIds, textoLivre, somarTick, viaHindsight = false) => {
+    firmarDecisao: async (
+      acoesIds,
+      textoLivre,
+      somarTick,
+      viaHindsight = false,
+      mascarasEscolhidasIds = []
+    ) => {
       const { progresso, campanha } = get()
       const pac = pacoteAtivo()
       if (!progresso || !campanha || !pac) return
-      const cartao = pac.cartoes.find((c) => c.id === progresso.salaAtualId)
+      const salaId = progresso.salaAtualId
+      const cartao = pac.cartoes.find((c) => c.id === salaId)
       const decisao: DecisaoVinculante = {
-        cartaoId: progresso.salaAtualId,
+        cartaoId: salaId,
         acoesIds,
         textoLivre: textoLivre.trim(),
         registradaEm: Date.now(),
         hindsightUsado: viaHindsight,
+        mascarasEscolhidasIds: mascarasEscolhidasIds.length > 0 ? mascarasEscolhidasIds : undefined,
       }
+      const prevLista = progresso.decisoesPorCartao?.[salaId] ?? []
+      const decisoesPorCartao = {
+        ...(progresso.decisoesPorCartao ?? {}),
+        [salaId]: [...prevLista, decisao],
+      }
+
+      const mascarasAtuais = new Set(progresso.mascarasReveladas[salaId] ?? [])
+      if (cartao && mascarasEscolhidasIds.length > 0) {
+        const permitidas = new Set(
+          cartao.blocos_mascarados
+            .filter((m) => m.tipo === 'elemento_visivel' || m.tipo === 'npc_topico')
+            .map((m) => m.id)
+        )
+        for (const mid of mascarasEscolhidasIds) {
+          if (permitidas.has(mid)) mascarasAtuais.add(mid)
+        }
+      }
+
       await persistProgress({
         ...progresso,
         decisaoVinculanteAtual: decisao,
+        decisoesPorCartao,
+        mascarasReveladas: {
+          ...progresso.mascarasReveladas,
+          [salaId]: Array.from(mascarasAtuais),
+        },
       })
       const resumo = [...acoesIds, textoLivre.trim()].filter(Boolean).join(' · ') || 'Ação livre'
       await logDiario(
         campanha.id,
         'decisao',
-        `${viaHindsight ? 'Hindsight — ' : ''}${cartao?.titulo_neutro ?? progresso.salaAtualId}`,
+        `${viaHindsight ? 'Hindsight — ' : ''}${cartao?.titulo_neutro ?? salaId}`,
         resumo,
-        progresso.salaAtualId
+        salaId
       )
-      showToast(viaHindsight ? 'Decisão atualizada via Hindsight.' : 'Binding Decision registrada.')
+      showToast(
+        viaHindsight
+          ? 'Decisão atualizada via Hindsight.'
+          : 'Binding Decision firmada — resolução liberada!'
+      )
       if (somarTick && campanha.config.registroTempoAtivo) {
         await get().somarTicks(1, 'Binding Decision longa')
       }
+    },
+
+    atualizarIdentidadeSolo: async (identidade) => {
+      const { progresso } = get()
+      if (!progresso) return
+      await persistProgress({
+        ...progresso,
+        identidadeSolo: identidade,
+        acompanhantes: identidade.nomeSidekick.trim()
+          ? [identidade.nomeSidekick.trim()]
+          : progresso.acompanhantes,
+      })
+    },
+
+    atualizarDeclaracaoIntencao: async (texto) => {
+      const { progresso } = get()
+      if (!progresso) return
+      await persistProgress({ ...progresso, declaracaoIntencao: texto })
+    },
+
+    atualizarHoraInGame: async (hora) => {
+      const { progresso } = get()
+      if (!progresso) return
+      await persistProgress({ ...progresso, horaInGame: hora })
     },
 
     toggleComportamentoTempo: async (id) => {
@@ -807,6 +885,17 @@ export const useAppStore = create<AppState>((set, get) => {
           ...(progresso.reguaPxPorMapa ?? {}),
           [mapaId]: Math.max(8, Math.min(400, px)),
         },
+      })
+    },
+
+    marcarSalaReveladaNoMapa: async (cartaoId) => {
+      const { progresso } = get()
+      if (!progresso) return
+      const atuais = progresso.salasReveladasNoMapa ?? []
+      if (atuais.includes(cartaoId)) return
+      await persistProgress({
+        ...progresso,
+        salasReveladasNoMapa: [...atuais, cartaoId],
       })
     },
 

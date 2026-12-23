@@ -192,3 +192,47 @@ export function avancarTocha(ticksRestantes: number, acesa: boolean, deltaTicks:
     acesa: novo > 0,
   }
 }
+
+const FASES_LUA = [
+  'Lua Nova',
+  'Crescente côncava',
+  'Quarto Crescente',
+  'Crescente gibosa',
+  'Lua Cheia',
+  'Minguante gibosa',
+  'Quarto Minguante',
+  'Minguante côncava',
+] as const
+
+/** Sorteia hora in-game (1d12 + AM/PM) e fase da lua (1d8) (DM Yourself, p. 24). */
+export function sortearHoraELua(rng?: Rng): {
+  hora: string
+  periodoSugerido: PeriodoDia
+  faseLua: string
+} {
+  const h = d(12, rng)
+  const pm = d(2, rng) === 2
+  const faseLua = FASES_LUA[d(8, rng) - 1]
+  const periodoSugerido: PeriodoDia = !pm
+    ? h >= 6 && h < 12
+      ? 'manha'
+      : 'noite'
+    : h === 12 || h < 6
+      ? 'tarde'
+      : 'noite'
+  return {
+    hora: `${h}:00 ${pm ? 'PM' : 'AM'}`,
+    periodoSugerido,
+    faseLua,
+  }
+}
+
+/** Rolagem de prazo contra o relógio: role 1dN; dispara no 1 (DM Yourself, p. 34). */
+export function rolarPrazoContraRelogio(
+  faces: number,
+  rng?: Rng
+): { dado: number; disparou: boolean } {
+  const f = Math.max(2, Math.floor(faces))
+  const r = d(f, rng)
+  return { dado: r, disparou: r === 1 }
+}

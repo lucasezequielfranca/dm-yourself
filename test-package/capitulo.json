@@ -11,7 +11,12 @@
       "mapa_id": "mapa_01",
       "nome": "Subsolo do Moinho",
       "imagem_arquivo": "mapas/cripta_moleiro.png",
-      "fog_inicial_ativa": true
+      "fog_inicial_ativa": true,
+      "ponto_inicial": {
+        "x": 0.233,
+        "y": 0.733,
+        "raio": 0.135
+      }
     }
   ],
   "tabela_encontros_dado": "1d8",
@@ -54,6 +59,11 @@
       "titulo_neutro": "Área 1",
       "titulo_original_oculto": "Vestíbulo da Roda D'Água",
       "mapa_id": "mapa_01",
+      "posicao_mapa": {
+        "x": 0.233,
+        "y": 0.733,
+        "raio": 0.135
+      },
       "texto_caixa_visivel": "A escada de madeira úmida desce para uma câmara quadrada de pedra escura, tomada pelo cheiro de trigo fermentado e água parada. À sua direita, uma mesa tombada segura um caderno encharcado. Perto do primeiro degrau, um jovem de avental empoeirado encolhe-se com uma lanterna fraca. Ao norte, uma porta de madeira fechada dá para um corredor.",
       "saidas_visiveis": [
         {
@@ -90,6 +100,11 @@
       "titulo_neutro": "Viajante 1",
       "titulo_original_oculto": "Bram, o Aprendiz de Moleiro",
       "mapa_id": "mapa_01",
+      "posicao_mapa": {
+        "x": 0.19,
+        "y": 0.75,
+        "raio": 0.1
+      },
       "texto_caixa_visivel": "O jovem ergue a lanterna trêmula e segura um rolo de massa como se fosse uma clava. Seus olhos correm constantemente para a porta de madeira ao norte.",
       "saidas_visiveis": [
         {
@@ -146,6 +161,11 @@
       "titulo_neutro": "Área 2",
       "titulo_original_oculto": "Corredor dos Sifões",
       "mapa_id": "mapa_01",
+      "posicao_mapa": {
+        "x": 0.233,
+        "y": 0.413,
+        "raio": 0.115
+      },
       "texto_caixa_visivel": "Um salão baixo cortado por dois canais de água escura junto à parede oeste. O piso está coberto por uma película fina de farinha úmida. Ao norte há uma comporta de bronze embutida na alvenaria; a leste, um corredor curto termina em uma porta pesada de pedra.",
       "saidas_visiveis": [
         {
@@ -221,6 +241,11 @@
       "titulo_neutro": "Área 3",
       "titulo_original_oculto": "Salão das Mós",
       "mapa_id": "mapa_01",
+      "posicao_mapa": {
+        "x": 0.653,
+        "y": 0.422,
+        "raio": 0.2
+      },
       "texto_caixa_visivel": "A porta de pedra range ao abrir, revelando uma câmara ampla. Duas enormes mós circulares ocupam o centro, e sacos de farinha rasgados empilham-se contra a parede sul. Uma névoa branca de pó paira sob o teto baixo.",
       "saidas_visiveis": [
         {
@@ -269,6 +294,11 @@
       "titulo_neutro": "Área 4",
       "titulo_original_oculto": "Cofre Subterrâneo do Moleiro",
       "mapa_id": "mapa_01",
+      "posicao_mapa": {
+        "x": 0.25,
+        "y": 0.144,
+        "raio": 0.11
+      },
       "texto_caixa_visivel": "A passagem oculta leva a uma abóbada seca e silenciosa. Ao fundo há um baú de ferro chumbado ao piso. Flanqueando o baú, uma massa alta e esbranquiçada permanece imóvel sob um manto de estopa.",
       "saidas_visiveis": [
         {

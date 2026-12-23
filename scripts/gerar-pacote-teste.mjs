@@ -46,119 +46,120 @@ fs.writeFileSync(path.join(root, 'public/icon-512.png'), renderPng(iconSvg, 512)
 // 2. Mapa tático fictício 1200×900 — SOMENTE números neutros (1, 2, 3, 4), sem títulos spoilers!
 const gridLines = []
 for (let x = 0; x <= 1200; x += 40) {
-  gridLines.push(`<line x1="${x}" y1="0" x2="${x}" y2="900" stroke="#232833" stroke-width="1"/>`)
+  gridLines.push(`<line x1="${x}" y1="0" x2="${x}" y2="900" stroke="#221f1a" stroke-width="1"/>`)
 }
 for (let y = 0; y <= 900; y += 40) {
-  gridLines.push(`<line x1="0" y1="${y}" x2="1200" y2="${y}" stroke="#232833" stroke-width="1"/>`)
+  gridLines.push(`<line x1="0" y1="${y}" x2="1200" y2="${y}" stroke="#221f1a" stroke-width="1"/>`)
 }
 
 const mapSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
   <defs>
     <pattern id="rock" width="16" height="16" patternUnits="userSpaceOnUse">
-      <rect width="16" height="16" fill="#101319"/>
-      <path d="M0 16 L16 0 M-4 4 L4 -4 M12 20 L20 12" stroke="#181d26" stroke-width="1"/>
+      <rect width="16" height="16" fill="#12100d"/>
+      <path d="M0 16 L16 0 M-4 4 L4 -4 M12 20 L20 12" stroke="#1b1813" stroke-width="1"/>
     </pattern>
   </defs>
 
   <!-- Fundo rochoso -->
   <rect width="1200" height="900" fill="url(#rock)"/>
-  <g opacity="0.55">${gridLines.join('')}</g>
+  <g opacity="0.6">${gridLines.join('')}</g>
 
   <!-- Área 1 (Sul-Oeste) — entrada -->
-  <rect x="140" y="540" width="280" height="240" rx="4" fill="#23262f" stroke="#c8bfa8" stroke-width="7"/>
-  <!-- Escada de entrada -->
-  <g stroke="#7d7564" stroke-width="3">
+  <rect x="140" y="540" width="280" height="240" rx="4" fill="#2a2620" stroke="#d4c9b2" stroke-width="7"/>
+  <!-- Escada de entrada + seta sutil -->
+  <g stroke="#9b8d75" stroke-width="3">
     <line x1="170" y1="740" x2="250" y2="740"/>
     <line x1="170" y1="726" x2="250" y2="726"/>
     <line x1="170" y1="712" x2="250" y2="712"/>
     <line x1="170" y1="698" x2="250" y2="698"/>
   </g>
+  <polygon points="210,672 198,690 222,690" fill="#dca44c" opacity="0.9"/>
   <!-- Mesa simples -->
-  <rect x="315" y="655" width="75" height="45" rx="3" fill="#3a332a" stroke="#968971" stroke-width="2.5"/>
+  <rect x="315" y="655" width="75" height="45" rx="3" fill="#463a2b" stroke="#b09c7e" stroke-width="2.5"/>
 
   <!-- Corredor 1 -> 2 -->
-  <rect x="240" y="460" width="80" height="84" fill="#23262f"/>
-  <line x1="240" y1="460" x2="240" y2="540" stroke="#c8bfa8" stroke-width="7"/>
-  <line x1="320" y1="460" x2="320" y2="540" stroke="#c8bfa8" stroke-width="7"/>
+  <rect x="240" y="460" width="80" height="84" fill="#2a2620"/>
+  <line x1="240" y1="460" x2="240" y2="540" stroke="#d4c9b2" stroke-width="7"/>
+  <line x1="320" y1="460" x2="320" y2="540" stroke="#d4c9b2" stroke-width="7"/>
   <!-- Porta de madeira -->
-  <rect x="246" y="534" width="68" height="12" fill="#8c5c32" stroke="#d4a259" stroke-width="2"/>
+  <rect x="246" y="534" width="68" height="12" fill="#8c5c32" stroke="#dca44c" stroke-width="2"/>
 
   <!-- Área 2 (Centro-Oeste) -->
-  <rect x="160" y="280" width="240" height="184" rx="4" fill="#23262f" stroke="#c8bfa8" stroke-width="7"/>
+  <rect x="160" y="280" width="240" height="184" rx="4" fill="#2a2620" stroke="#d4c9b2" stroke-width="7"/>
   <!-- Canais d'água sutis -->
-  <rect x="172" y="340" width="24" height="64" fill="#26384d" stroke="#537294" stroke-width="1.5"/>
-  <rect x="172" y="408" width="24" height="44" fill="#26384d" stroke="#537294" stroke-width="1.5"/>
+  <rect x="172" y="340" width="24" height="64" fill="#243a4f" stroke="#5c82a6" stroke-width="1.5"/>
+  <rect x="172" y="408" width="24" height="44" fill="#243a4f" stroke="#5c82a6" stroke-width="1.5"/>
   <!-- Comporta na parede norte (visualmente discreta) -->
-  <rect x="248" y="274" width="64" height="12" fill="#4f483b" stroke="#857862" stroke-width="1.5"/>
+  <rect x="248" y="274" width="64" height="12" fill="#524839" stroke="#8f7f67" stroke-width="1.5"/>
 
   <!-- Passagem discreta 2 -> 4 (coberta pela névoa inicialmente) -->
-  <rect x="252" y="200" width="56" height="80" fill="#1d2028"/>
-  <line x1="252" y1="200" x2="252" y2="278" stroke="#827b6c" stroke-width="4" stroke-dasharray="10 6"/>
-  <line x1="308" y1="200" x2="308" y2="278" stroke="#827b6c" stroke-width="4" stroke-dasharray="10 6"/>
-  <text x="280" y="246" text-anchor="middle" fill="#a39e93" font-family="sans-serif" font-size="20" font-weight="bold">S</text>
+  <rect x="252" y="200" width="56" height="80" fill="#201d18"/>
+  <line x1="252" y1="200" x2="252" y2="278" stroke="#8c806d" stroke-width="4" stroke-dasharray="10 6"/>
+  <line x1="308" y1="200" x2="308" y2="278" stroke="#8c806d" stroke-width="4" stroke-dasharray="10 6"/>
+  <text x="280" y="246" text-anchor="middle" fill="#b0a695" font-family="sans-serif" font-size="20" font-weight="bold">S</text>
 
   <!-- Área 4 (Norte) -->
-  <rect x="180" y="60" width="240" height="140" rx="4" fill="#23262f" stroke="#c8bfa8" stroke-width="7"/>
+  <rect x="180" y="60" width="240" height="140" rx="4" fill="#2a2620" stroke="#d4c9b2" stroke-width="7"/>
   <!-- Baú -->
-  <rect x="275" y="84" width="50" height="28" rx="3" fill="#473c2e" stroke="#d4a259" stroke-width="2.5"/>
-  <line x1="275" y1="98" x2="325" y2="98" stroke="#d4a259" stroke-width="2"/>
+  <rect x="275" y="84" width="50" height="28" rx="3" fill="#4f402d" stroke="#dca44c" stroke-width="2.5"/>
+  <line x1="275" y1="98" x2="325" y2="98" stroke="#dca44c" stroke-width="2"/>
 
   <!-- Corredor 2 -> 3 -->
-  <rect x="400" y="336" width="160" height="80" fill="#23262f"/>
-  <line x1="400" y1="336" x2="560" y2="336" stroke="#c8bfa8" stroke-width="7"/>
-  <line x1="400" y1="416" x2="560" y2="416" stroke="#c8bfa8" stroke-width="7"/>
+  <rect x="400" y="336" width="160" height="80" fill="#2a2620"/>
+  <line x1="400" y1="336" x2="560" y2="336" stroke="#d4c9b2" stroke-width="7"/>
+  <line x1="400" y1="416" x2="560" y2="416" stroke="#d4c9b2" stroke-width="7"/>
   <!-- Porta pesada de pedra -->
-  <rect x="554" y="344" width="14" height="64" fill="#6b7280" stroke="#e8e4dc" stroke-width="2"/>
+  <rect x="554" y="344" width="14" height="64" fill="#6d685f" stroke="#f2ece1" stroke-width="2"/>
 
   <!-- Área 3 (Leste — 9m x 6m) -->
-  <rect x="564" y="220" width="440" height="320" rx="4" fill="#23262f" stroke="#c8bfa8" stroke-width="7"/>
+  <rect x="564" y="220" width="440" height="320" rx="4" fill="#2a2620" stroke="#d4c9b2" stroke-width="7"/>
   <!-- Duas mós de pedra circulares ao centro -->
-  <circle cx="724" cy="360" r="36" fill="#3b404c" stroke="#9ea6b8" stroke-width="3"/>
-  <circle cx="724" cy="360" r="9" fill="#1b1f27"/>
-  <circle cx="844" cy="400" r="36" fill="#3b404c" stroke="#9ea6b8" stroke-width="3"/>
-  <circle cx="844" cy="400" r="9" fill="#1b1f27"/>
+  <circle cx="724" cy="360" r="36" fill="#413c34" stroke="#aba08e" stroke-width="3"/>
+  <circle cx="724" cy="360" r="9" fill="#1e1b17"/>
+  <circle cx="844" cy="400" r="36" fill="#413c34" stroke="#aba08e" stroke-width="3"/>
+  <circle cx="844" cy="400" r="9" fill="#1e1b17"/>
   <!-- Pilha de sacos na parede sul -->
-  <rect x="640" y="502" width="42" height="24" rx="10" fill="#4f4638" stroke="#948772" stroke-width="2"/>
-  <rect x="688" y="502" width="42" height="24" rx="10" fill="#4f4638" stroke="#948772" stroke-width="2"/>
-  <rect x="664" y="486" width="44" height="22" rx="10" fill="#5c5140" stroke="#a6977f" stroke-width="2"/>
+  <rect x="640" y="502" width="42" height="24" rx="10" fill="#544839" stroke="#9e8f77" stroke-width="2"/>
+  <rect x="688" y="502" width="42" height="24" rx="10" fill="#544839" stroke="#9e8f77" stroke-width="2"/>
+  <rect x="664" y="486" width="44" height="22" rx="10" fill="#615442" stroke="#b0a084" stroke-width="2"/>
 
   <!-- Aberturas limpas nas paredes dos corredores -->
-  <rect x="244" y="456" width="72" height="14" fill="#23262f"/>
+  <rect x="244" y="456" width="72" height="14" fill="#2a2620"/>
   <rect x="244" y="534" width="72" height="6" fill="#8c5c32"/>
-  <rect x="396" y="340" width="12" height="72" fill="#23262f"/>
-  <rect x="556" y="340" width="14" height="72" fill="#6b7280"/>
-  <rect x="256" y="196" width="48" height="12" fill="#1d2028"/>
+  <rect x="396" y="340" width="12" height="72" fill="#2a2620"/>
+  <rect x="556" y="340" width="14" height="72" fill="#6d685f"/>
+  <rect x="256" y="196" width="48" height="12" fill="#201d18"/>
 
   <!-- Numeração neutra -->
   <g font-family="Georgia, serif" font-weight="bold" text-anchor="middle">
-    <circle cx="280" cy="620" r="28" fill="#171a21" stroke="#d4a259" stroke-width="3"/>
-    <text x="280" y="630" fill="#e8e4dc" font-size="30">1</text>
+    <circle cx="280" cy="602" r="28" fill="#171512" stroke="#dca44c" stroke-width="3"/>
+    <text x="280" y="612" fill="#f2ece1" font-size="30">1</text>
 
-    <circle cx="280" cy="376" r="28" fill="#171a21" stroke="#d4a259" stroke-width="3"/>
-    <text x="280" y="386" fill="#e8e4dc" font-size="30">2</text>
+    <circle cx="280" cy="376" r="28" fill="#171512" stroke="#dca44c" stroke-width="3"/>
+    <text x="280" y="386" fill="#f2ece1" font-size="30">2</text>
 
-    <circle cx="916" cy="296" r="28" fill="#171a21" stroke="#d4a259" stroke-width="3"/>
-    <text x="916" y="306" fill="#e8e4dc" font-size="30">3</text>
+    <circle cx="916" cy="296" r="28" fill="#171512" stroke="#dca44c" stroke-width="3"/>
+    <text x="916" y="306" fill="#f2ece1" font-size="30">3</text>
 
-    <circle cx="364" cy="134" r="28" fill="#171a21" stroke="#d4a259" stroke-width="3"/>
-    <text x="364" y="144" fill="#e8e4dc" font-size="30">4</text>
+    <circle cx="364" cy="134" r="28" fill="#171512" stroke="#dca44c" stroke-width="3"/>
+    <text x="364" y="144" fill="#f2ece1" font-size="30">4</text>
   </g>
 
   <!-- Rosa dos ventos discreta -->
   <g transform="translate(1096, 110)">
-    <circle r="40" fill="#171a21" stroke="#535b6b" stroke-width="2"/>
-    <polygon points="0,-28 7,0 0,-6 -7,0" fill="#d4a259"/>
-    <polygon points="0,28 7,0 0,6 -7,0" fill="#687080"/>
-    <text y="-32" dy="-12" text-anchor="middle" fill="#d4a259" font-family="sans-serif" font-size="16" font-weight="bold">N</text>
+    <circle r="40" fill="#171512" stroke="#52483c" stroke-width="2"/>
+    <polygon points="0,-28 7,0 0,-6 -7,0" fill="#dca44c"/>
+    <polygon points="0,28 7,0 0,6 -7,0" fill="#6d6558"/>
+    <text y="-32" dy="-12" text-anchor="middle" fill="#dca44c" font-family="sans-serif" font-size="16" font-weight="bold">N</text>
   </g>
 
   <!-- Escala -->
   <g transform="translate(880, 820)">
-    <line x1="0" y1="0" x2="200" y2="0" stroke="#a39e93" stroke-width="3"/>
-    <line x1="0" y1="-8" x2="0" y2="8" stroke="#a39e93" stroke-width="3"/>
-    <line x1="100" y1="-5" x2="100" y2="5" stroke="#a39e93" stroke-width="2"/>
-    <line x1="200" y1="-8" x2="200" y2="8" stroke="#a39e93" stroke-width="3"/>
-    <text x="100" y="24" text-anchor="middle" fill="#a39e93" font-family="sans-serif" font-size="15">1 quadrado ≈ 1,5 m (5 pés)</text>
+    <line x1="0" y1="0" x2="200" y2="0" stroke="#b0a695" stroke-width="3"/>
+    <line x1="0" y1="-8" x2="0" y2="8" stroke="#b0a695" stroke-width="3"/>
+    <line x1="100" y1="-5" x2="100" y2="5" stroke="#b0a695" stroke-width="2"/>
+    <line x1="200" y1="-8" x2="200" y2="8" stroke="#b0a695" stroke-width="3"/>
+    <text x="100" y="24" text-anchor="middle" fill="#b0a695" font-family="sans-serif" font-size="15">1 quadrado ≈ 1,5 m (5 pés)</text>
   </g>
 </svg>`
 
@@ -179,6 +180,7 @@ const pacote = {
       nome: 'Subsolo do Moinho',
       imagem_arquivo: 'mapas/cripta_moleiro.png',
       fog_inicial_ativa: true,
+      ponto_inicial: { x: 0.233, y: 0.733, raio: 0.135 },
     },
   ],
   tabela_encontros_dado: '1d8',
@@ -209,6 +211,7 @@ const pacote = {
       titulo_neutro: 'Área 1',
       titulo_original_oculto: "Vestíbulo da Roda D'Água",
       mapa_id: 'mapa_01',
+      posicao_mapa: { x: 0.233, y: 0.733, raio: 0.135 },
       texto_caixa_visivel:
         'A escada de madeira úmida desce para uma câmara quadrada de pedra escura, tomada pelo cheiro de trigo fermentado e água parada. À sua direita, uma mesa tombada segura um caderno encharcado. Perto do primeiro degrau, um jovem de avental empoeirado encolhe-se com uma lanterna fraca. Ao norte, uma porta de madeira fechada dá para um corredor.',
       saidas_visiveis: [
@@ -242,6 +245,7 @@ const pacote = {
       titulo_neutro: 'Viajante 1',
       titulo_original_oculto: 'Bram, o Aprendiz de Moleiro',
       mapa_id: 'mapa_01',
+      posicao_mapa: { x: 0.19, y: 0.75, raio: 0.10 },
       texto_caixa_visivel:
         'O jovem ergue a lanterna trêmula e segura um rolo de massa como se fosse uma clava. Seus olhos correm constantemente para a porta de madeira ao norte.',
       saidas_visiveis: [{ rotulo: 'Voltar para a Área 1', destino_id: 'area_01' }],
@@ -298,6 +302,7 @@ const pacote = {
       titulo_neutro: 'Área 2',
       titulo_original_oculto: 'Corredor dos Sifões',
       mapa_id: 'mapa_01',
+      posicao_mapa: { x: 0.233, y: 0.413, raio: 0.115 },
       texto_caixa_visivel:
         'Um salão baixo cortado por dois canais de água escura junto à parede oeste. O piso está coberto por uma película fina de farinha úmida. Ao norte há uma comporta de bronze embutida na alvenaria; a leste, um corredor curto termina em uma porta pesada de pedra.',
       saidas_visiveis: [
@@ -372,6 +377,7 @@ const pacote = {
       titulo_neutro: 'Área 3',
       titulo_original_oculto: 'Salão das Mós',
       mapa_id: 'mapa_01',
+      posicao_mapa: { x: 0.653, y: 0.422, raio: 0.20 },
       texto_caixa_visivel:
         'A porta de pedra range ao abrir, revelando uma câmara ampla. Duas enormes mós circulares ocupam o centro, e sacos de farinha rasgados empilham-se contra a parede sul. Uma névoa branca de pó paira sob o teto baixo.',
       saidas_visiveis: [{ rotulo: 'Porta pesada de pedra a oeste', destino_id: 'area_02' }],
@@ -420,6 +426,7 @@ const pacote = {
       titulo_neutro: 'Área 4',
       titulo_original_oculto: 'Cofre Subterrâneo do Moleiro',
       mapa_id: 'mapa_01',
+      posicao_mapa: { x: 0.250, y: 0.144, raio: 0.11 },
       texto_caixa_visivel:
         'A passagem oculta leva a uma abóbada seca e silenciosa. Ao fundo há um baú de ferro chumbado ao piso. Flanqueando o baú, uma massa alta e esbranquiçada permanece imóvel sob um manto de estopa.',
       saidas_visiveis: [{ rotulo: 'Passagem estreita ao sul (Área 2)', destino_id: 'area_02' }],

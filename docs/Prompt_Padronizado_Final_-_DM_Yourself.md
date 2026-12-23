@@ -42,6 +42,10 @@ Atue como um conversor técnico especializado em transformar capítulos de módu
     - Prefixe IDs de cartões com o capítulo (ex.: `cap01_area_01`, `cap01_npc_01`) para evitar colisões ao importar vários capítulos.
     - Preencha `cartao_inicial_id` com o ID da primeira área do capítulo.
     - Se houver um mapa da região usado em vários capítulos (ex.: cidade-base ou mapa hexagonal), marque `mapa_regional: true` no objeto desse mapa.
+11. **Posição inicial e círculo de revelação no mapa (`ponto_inicial` / `posicao_mapa` — opcional):**
+    - Quando houver imagem de mapa fornecida junto com o capítulo, informe coordenadas normalizadas `{ "x": 0..1, "y": 0..1, "raio": 0.03..0.5 }` em `mapas[].ponto_inicial` e em `cartoes[].posicao_mapa` (onde `0,0` é o canto superior esquerdo da imagem e `1,1` o canto inferior direito).
+    - Assim, o app posiciona o pino do grupo exatamente na entrada e revela apenas o círculo da sala atual (evitando que o jogador comece perdido numa tela preta).
+    - Se não houver imagem de mapa ou não for possível medir as coordenadas, omita os campos ou use `null`.
 
 ### Schema JSON 1.0 Obrigatório (Referência Embutida)
 Produza **JSON estrito** (UTF-8, aspas duplas, sem vírgulas sobrando e sem comentários):
@@ -62,7 +66,8 @@ Produza **JSON estrito** (UTF-8, aspas duplas, sem vírgulas sobrando e sem come
       "imagem_arquivo": "mapas/mapa_cap01.png",
       "fog_inicial_ativa": true,
       "mapa_regional": false,
-      "px_por_quadrado": 40
+      "px_por_quadrado": 40,
+      "ponto_inicial": { "x": 0.25, "y": 0.72, "raio": 0.12 }
     }
   ],
   "tabela_encontros_dado": "1d8",
@@ -84,6 +89,7 @@ Produza **JSON estrito** (UTF-8, aspas duplas, sem vírgulas sobrando e sem come
       "titulo_neutro": "Área 1",
       "titulo_original_oculto": "Título original do livro",
       "mapa_id": "mapa_cap01",
+      "posicao_mapa": { "x": 0.25, "y": 0.72, "raio": 0.12 },
       "texto_caixa_visivel": "Texto descritivo inicial seguro.",
       "saidas_visiveis": [
         { "rotulo": "Porta de madeira ao norte", "destino_id": "cap01_area_02" }

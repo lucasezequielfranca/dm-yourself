@@ -1,8 +1,8 @@
 /**
  * Painel de Recursos do Jogador: Hero's Luck, Hindsight, Resistência Aprimorada (Fácil) e Plot Armour.
  */
-import { useState } from 'react'
-import { HeartHandshake, RotateCcw, ShieldAlert, Sparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { HeartHandshake, RotateCcw, ShieldAlert, Sparkles, Timer } from 'lucide-react'
 import {
   limitePlotArmour,
   podeUsarPlotArmour,
@@ -28,6 +28,13 @@ export function ResourcesPanel() {
 
   const [historia, setHistoria] = useState('')
   const [consequencia, setConsequencia] = useState('')
+  const [segundosPA, setSegundosPA] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (segundosPA === null || segundosPA <= 0) return
+    const t = window.setTimeout(() => setSegundosPA((s) => (s !== null ? s - 1 : null)), 1000)
+    return () => window.clearTimeout(t)
+  }, [segundosPA])
 
   if (!campanha || !progresso) return null
 
@@ -42,6 +49,7 @@ export function ResourcesPanel() {
     )
     setHistoria('')
     setConsequencia('')
+    setSegundosPA(null)
   }
 
   return (
@@ -208,7 +216,7 @@ export function ResourcesPanel() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={!podePA}
@@ -216,6 +224,23 @@ export function ResourcesPanel() {
             className="touch-btn-sm flex-1 rounded-xl bg-[var(--accent-red)] px-4 text-xs font-semibold text-white disabled:opacity-40"
           >
             Ativar Plot Armour (registrar no Diário)
+          </button>
+          <button
+            type="button"
+            onClick={() => setSegundosPA((s) => (s !== null && s > 0 ? null : 60))}
+            className={`touch-btn-sm inline-flex items-center gap-1.5 rounded-xl border px-3 text-xs font-medium ${
+              segundosPA === 0
+                ? 'border-[var(--accent-red)] bg-[var(--accent-red)]/15 text-[var(--accent-red)]'
+                : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+            }`}
+            title="Desafio opcional (p. 7): invente a fuga em 1 minuto"
+          >
+            <Timer className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+            {segundosPA === null
+              ? 'Timer 1 min'
+              : segundosPA === 0
+                ? 'Tempo esgotado!'
+                : `${segundosPA}s`}
           </button>
           <button
             type="button"

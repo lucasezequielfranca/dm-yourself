@@ -32,6 +32,16 @@ export interface CampaignConfig {
   ttsVoiceUri: string
   keepAwake?: boolean
   mapaADireita?: boolean
+  exigirBindingDecision?: boolean
+  nevoaGuiaSuave?: boolean
+}
+
+export interface IdentidadeSolo {
+  nomePj: string
+  nivel: number
+  nomeSidekick: string
+  papelSidekick: string
+  tracosIdeaisVinculosDefeitos: string
 }
 
 export type TipoMarcadorMapa = 'porta_trancada' | 'armadilha' | 'tesouro' | 'nota'
@@ -74,6 +84,7 @@ export interface DecisaoVinculante {
   textoLivre: string
   registradaEm: number
   hindsightUsado: boolean
+  mascarasEscolhidasIds?: string[]
 }
 
 export interface Missao {
@@ -122,6 +133,11 @@ export interface ProgressRecord {
   testesOuvirRevelados: Record<string, string[]>
   notasPorCartao?: Record<string, string>
   decisaoVinculanteAtual: DecisaoVinculante | null
+  decisoesPorCartao?: Record<string, DecisaoVinculante[]>
+  declaracaoIntencao?: string
+  horaInGame?: string
+  identidadeSolo?: IdentidadeSolo
+  salasReveladasNoMapa?: string[]
   ticks: number
   descansosCurtosHoje: number
   periodoDia: PeriodoDia
@@ -235,6 +251,12 @@ export function mapKey(campanhaId: string, capituloId: string, mapaId: string): 
 export function criarProgressoInicial(pacote: Pacote): ProgressRecord {
   const inicialId = pacote.cartao_inicial_id ?? pacote.cartoes[0].id
   const inicial = pacote.cartoes.find((c) => c.id === inicialId) ?? pacote.cartoes[0]
+  const mapaIniId = inicial.mapa_id ?? pacote.mapas[0]?.mapa_id ?? null
+  const mapaIni = mapaIniId ? pacote.mapas.find((m) => m.mapa_id === mapaIniId) : undefined
+  const posIni = inicial.posicao_mapa ?? mapaIni?.ponto_inicial
+  const pinosPorMapa: Record<string, { x: number; y: number }> =
+    mapaIniId && posIni ? { [mapaIniId]: { x: posIni.x, y: posIni.y } } : {}
+
   return {
     campanhaId: pacote.campanha_id,
     salaAtualId: inicial.id,
@@ -246,6 +268,10 @@ export function criarProgressoInicial(pacote: Pacote): ProgressRecord {
     testesOuvirRevelados: {},
     notasPorCartao: {},
     decisaoVinculanteAtual: null,
+    decisoesPorCartao: {},
+    declaracaoIntencao: '',
+    horaInGame: '',
+    salasReveladasNoMapa: [],
     ticks: 0,
     descansosCurtosHoje: 0,
     periodoDia: 'manha',
@@ -262,10 +288,10 @@ export function criarProgressoInicial(pacote: Pacote): ProgressRecord {
     },
     acompanhantes: ['Acompanhante'],
     missoes: [],
-    pinosPorMapa: {},
+    pinosPorMapa,
     marcadoresPorMapa: {},
     reguaPxPorMapa: {},
-    mapaAtivoId: inicial.mapa_id ?? pacote.mapas[0]?.mapa_id ?? null,
+    mapaAtivoId: mapaIniId,
     combateAtivo: null,
     perseguicaoAtiva: null,
     minisChefesRevelados: [],
@@ -282,6 +308,8 @@ export function criarConfigPadrao(): CampaignConfig {
     ttsVoiceUri: '',
     keepAwake: false,
     mapaADireita: false,
+    exigirBindingDecision: true,
+    nevoaGuiaSuave: false,
   }
 }
 

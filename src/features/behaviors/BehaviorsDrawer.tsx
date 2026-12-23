@@ -21,6 +21,7 @@ export function BehaviorsDrawer({ open, onClose }: BehaviorsDrawerProps) {
   const {
     campanha,
     progresso,
+    atualizarIdentidadeSolo,
     toggleComportamentoTempo,
     atualizarComportamentoNaoTempo,
     adicionarComportamentoPessoal,
@@ -37,6 +38,17 @@ export function BehaviorsDrawer({ open, onClose }: BehaviorsDrawerProps) {
 
   const logAtivo = campanha.config.registroTempoAtivo
   const selecionados = progresso.comportamentos.tempoIds
+  const idSolo = progresso.identidadeSolo ?? {
+    nomePj: '',
+    nivel: 2,
+    nomeSidekick: progresso.acompanhantes[0] ?? 'Acompanhante',
+    papelSidekick: '',
+    tracosIdeaisVinculosDefeitos: '',
+  }
+
+  const updateIdSolo = (parcial: Partial<typeof idSolo>) => {
+    void atualizarIdentidadeSolo({ ...idSolo, ...parcial })
+  }
 
   const handleToggle = async (id: string) => {
     setAvisoLimite(null)
@@ -62,6 +74,61 @@ export function BehaviorsDrawer({ open, onClose }: BehaviorsDrawerProps) {
       side="left"
     >
       <div className="space-y-6 pb-8">
+        {/* Identidade Solo leve (sem virar ficha D&D) */}
+        <details className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 text-xs">
+          <summary className="cursor-pointer font-semibold text-[var(--text-primary)]">
+            Identidade Solo (PJ &amp; Acompanhante)
+            {idSolo.nomePj.trim() && (
+              <span className="ml-2 font-normal text-[var(--accent-amber)]">
+                {idSolo.nomePj} · Nív. {idSolo.nivel}
+              </span>
+            )}
+          </summary>
+          <div className="mt-3 space-y-2.5">
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Regra oficial (pp. 5–6): comece <strong>1 nível acima</strong> do recomendado e com <strong>PV máximos</strong> em todos os níveis (PJ e Acompanhante).
+            </p>
+            <div className="grid grid-cols-[1fr_76px] gap-2">
+              <input
+                value={idSolo.nomePj}
+                onChange={(e) => updateIdSolo({ nomePj: e.target.value })}
+                placeholder="Nome do PJ"
+                className="h-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs"
+              />
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={idSolo.nivel}
+                onChange={(e) => updateIdSolo({ nivel: Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                aria-label="Nível atual"
+                className="h-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-center text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                value={idSolo.nomeSidekick}
+                onChange={(e) => updateIdSolo({ nomeSidekick: e.target.value })}
+                placeholder="Nome do Acompanhante"
+                className="h-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs"
+              />
+              <input
+                value={idSolo.papelSidekick}
+                onChange={(e) => updateIdSolo({ papelSidekick: e.target.value })}
+                placeholder="Papel (ex.: Guerreiro)"
+                className="h-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs"
+              />
+            </div>
+            <textarea
+              rows={2}
+              value={idSolo.tracosIdeaisVinculosDefeitos}
+              onChange={(e) => updateIdSolo({ tracosIdeaisVinculosDefeitos: e.target.value })}
+              placeholder="Traços, Ideais, Vínculos e Defeitos (âncora de interpretação — pp. 11–12)…"
+              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-xs"
+            />
+          </div>
+        </details>
+
         {/* Categoria 1: 10 que consomem tempo */}
         <section className="space-y-3">
           <div className="flex items-start justify-between gap-2">

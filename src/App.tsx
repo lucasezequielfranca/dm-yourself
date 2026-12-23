@@ -82,12 +82,12 @@ export default function App() {
           </>
         )}
 
-        {/* Toast global */}
+        {/* Toast global (canto inferior direito para nunca cobrir mapa, abas ou dock) */}
         {toast && (
           <div
             role="status"
             onClick={() => setToast(null)}
-            className="fixed bottom-16 left-1/2 z-[60] max-w-[90vw] -translate-x-1/2 cursor-pointer rounded-xl border border-[var(--accent-amber)]/50 bg-[#1a1f28]/95 px-4 py-2.5 text-center text-xs font-medium text-[var(--text-primary)] shadow-2xl backdrop-blur"
+            className="fixed right-4 bottom-20 z-[60] max-w-[min(360px,88vw)] cursor-pointer rounded-xl border border-[var(--accent-amber)]/55 bg-[#1b1814]/95 px-4 py-2.5 text-left text-xs leading-snug font-medium text-[var(--text-primary)] shadow-[0_8px_28px_rgba(0,0,0,0.75)] backdrop-blur-md min-[900px]:bottom-4"
           >
             {toast}
           </div>

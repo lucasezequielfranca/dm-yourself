@@ -78,3 +78,33 @@ export const TABELA_LOJAS_MAGICAS = [
     estoque: 'Role em Tesouro (Hoard): Desafio 5–10 (DMG p. 137).',
   },
 ] as const
+
+/** Divisão de ouro/gemas 50/50 entre PJ e Acompanhante (DM Yourself, p. 43). */
+export function dividirTesouroSolo(ouroTotal: number): { pj: number; sidekick: number } {
+  const total = Math.max(0, Math.round(ouroTotal * 100) / 100)
+  const pj = Math.floor((total / 2) * 100) / 100
+  const sidekick = Math.round((total - pj) * 100) / 100
+  return { pj, sidekick }
+}
+
+/** Custo adiantado para recrutar um novo Acompanhante em assentamento (nível × 10 po, p. 6). */
+export function custoRecrutarSidekick(nivelPj: number): number {
+  return Math.max(1, Math.floor(nivelPj)) * 10
+}
+
+/** Risco ao vender item mágico para comprador suspeito (d100 + mod ≤ 25 = roubado, p. 43). */
+export function rolarCompradorSuspeito(
+  modificadorRaridade: number,
+  d100Valor?: number
+): { d100: number; total: number; roubado: boolean } {
+  const r =
+    d100Valor !== undefined
+      ? Math.max(1, Math.min(100, Math.floor(d100Valor)))
+      : Math.floor(Math.random() * 100) + 1
+  const total = r + Math.floor(modificadorRaridade)
+  return {
+    d100: r,
+    total,
+    roubado: total <= 25,
+  }
+}

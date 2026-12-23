@@ -5,6 +5,8 @@ import {
   avancarTocha,
   resolverDescansoCurto,
   resolverDescansoLongoViagem,
+  rolarPrazoContraRelogio,
+  sortearHoraELua,
   sortearTabelaEncontros,
 } from '../../src/domain/rules/tempo'
 
@@ -72,5 +74,18 @@ describe('regras de tempo e descanso', () => {
   it('reduz duração da tocha apenas quando acesa', () => {
     expect(avancarTocha(12, false, 3)).toEqual({ ticksRestantes: 12, apagouAgora: false, acesa: false })
     expect(avancarTocha(2, true, 3)).toEqual({ ticksRestantes: 0, apagouAgora: true, acesa: false })
+  })
+
+  it('sorteia hora in-game (1d12 + AM/PM) e fase da lua (1d8)', () => {
+    const seq = [0.7, 0.1, 0.5] // h=9, AM, fase=5 (Lua Cheia)
+    let i = 0
+    const rng = () => seq[i++] ?? 0
+    const res = sortearHoraELua(rng)
+    expect(res).toEqual({ hora: '9:00 AM', periodoSugerido: 'manha', faseLua: 'Lua Cheia' })
+  })
+
+  it('rola prazo contra o relógio disparando exatamente no 1', () => {
+    expect(rolarPrazoContraRelogio(12, () => 0)).toEqual({ dado: 1, disparou: true })
+    expect(rolarPrazoContraRelogio(12, () => 0.5)).toEqual({ dado: 7, disparou: false })
   })
 })

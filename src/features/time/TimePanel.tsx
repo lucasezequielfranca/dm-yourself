@@ -3,11 +3,13 @@
  * Tocha e Contadores Customizáveis (ex.: Contador de Strahd).
  */
 import { useState } from 'react'
-import { Clock, Flame, Moon, Plus, Sun, Trash2 } from 'lucide-react'
+import { Clock, Compass, Dices, Flame, Moon, Plus, Sun, Trash2 } from 'lucide-react'
 import {
   PERIODOS_DIA,
   resolverDescansoCurto,
   resolverDescansoLongoViagem,
+  rolarPrazoContraRelogio,
+  sortearHoraELua,
   TICKS_POR_HORA,
   type TerrenoViagem,
 } from '../../domain/rules/tempo'
@@ -20,6 +22,8 @@ export function TimePanel() {
     progresso,
     somarTicks,
     definirPeriodoDia,
+    atualizarDeclaracaoIntencao,
+    atualizarHoraInGame,
     alternarTocha,
     reacenderTocha,
     registrarDescansoCurto,
@@ -37,6 +41,7 @@ export function TimePanel() {
   const [novoNome, setNovoNome] = useState('')
   const [novaMeta, setNovaMeta] = useState('')
   const [novaNota, setNovaNota] = useState('')
+  const [faseLua, setFaseLua] = useState('')
 
   if (!campanha || !progresso) return null
 
@@ -80,6 +85,51 @@ export function TimePanel() {
 
   return (
     <div className="space-y-5">
+      {/* Declaração de Intenção & Hora in-game (p. 24) */}
+      <section className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[var(--accent-amber)]">
+            <Compass className="h-4 w-4" />
+            Intenção &amp; Hora no Mundo (p. 24)
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const r = sortearHoraELua()
+              void atualizarHoraInGame(r.hora)
+              void definirPeriodoDia(r.periodoSugerido)
+              setFaseLua(r.faseLua)
+              setToast(`Hora sorteada: ${r.hora} · ${r.faseLua}.`)
+            }}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--accent-amber)]/45 bg-[var(--accent-amber-soft)] px-2.5 text-[11px] font-medium text-[var(--accent-amber)]"
+          >
+            <Dices className="h-3.5 w-3.5" />
+            Sortear hora (1d12) e lua
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={progresso.horaInGame ?? ''}
+            onChange={(e) => void atualizarHoraInGame(e.target.value)}
+            placeholder="Ex.: 9:00 AM, Dia 2"
+            aria-label="Hora in-game"
+            className="h-10 w-40 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs"
+          />
+          {faseLua && (
+            <span className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)]">
+              Lua: <strong className="text-[var(--text-primary)]">{faseLua}</strong>
+            </span>
+          )}
+        </div>
+        <textarea
+          rows={2}
+          value={progresso.declaracaoIntencao ?? ''}
+          onChange={(e) => void atualizarDeclaracaoIntencao(e.target.value)}
+          placeholder="Declaração de intenção (1–2 frases): o que você veio fazer aqui e para onde pretende ir depois…"
+          className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-xs placeholder:text-[var(--text-muted)] focus:border-[var(--accent-amber)] focus:outline-none"
+        />
+      </section>
+
       {/* Ticks */}
       <section className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -292,6 +342,23 @@ export function TimePanel() {
                     {c.nota && <div className="text-[11px] text-[var(--text-secondary)]">{c.nota}</div>}
                   </div>
                   <div className="flex items-center gap-1.5">
+                    {c.meta !== null && c.meta >= 2 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const r = rolarPrazoContraRelogio(c.meta!)
+                          setToast(
+                            `${c.nome} (1d${c.meta}): rolou ${r.dado} → ${
+                              r.disparou ? 'DISPAROU (1)!' : 'ainda não disparou.'
+                            }`
+                          )
+                        }}
+                        className="rounded-lg border border-[var(--accent-amber)]/45 bg-[var(--accent-amber-soft)] px-2 py-1.5 text-[10px] font-semibold text-[var(--accent-amber)]"
+                        title="Prazo contra o relógio: role 1dMeta (dispara no 1)"
+                      >
+                        1d{c.meta}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => void ajustarContador(c.id, -1)}

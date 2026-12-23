@@ -195,6 +195,36 @@ export function SettingsDrawer({
                   </span>
                 </span>
               </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs">
+                <input
+                  type="checkbox"
+                  checked={campanha.config.exigirBindingDecision !== false}
+                  onChange={(e) => void atualizarConfig({ exigirBindingDecision: e.target.checked })}
+                  className="mt-0.5 h-5 w-5 accent-[var(--accent-amber)]"
+                />
+                <span>
+                  <strong className="block text-[var(--text-primary)]">Exigir Binding Decision antes de liberar sala</strong>
+                  <span className="text-[var(--text-secondary)]">
+                    Esconde testes, detalhes ocultos e encontros até você firmar sua decisão (ou tocar em Seguir Padrão).
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs">
+                <input
+                  type="checkbox"
+                  checked={Boolean(campanha.config.nevoaGuiaSuave)}
+                  onChange={(e) => void atualizarConfig({ nevoaGuiaSuave: e.target.checked })}
+                  className="mt-0.5 h-5 w-5 accent-[var(--accent-amber)]"
+                />
+                <span>
+                  <strong className="block text-[var(--text-primary)]">Névoa com Guia Suave (86% opaca)</strong>
+                  <span className="text-[var(--text-secondary)]">
+                    Deixa o contorno das paredes levemente visível sob a névoa para ajudar a apagar só a sala atual (p. 25).
+                  </span>
+                </span>
+              </label>
             </section>
 
             {/* TTS */}
