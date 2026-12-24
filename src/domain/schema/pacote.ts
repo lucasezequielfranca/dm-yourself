@@ -51,10 +51,13 @@ function normalizarFaixa(val: unknown): unknown {
   return val.replace(/[–—]/g, '-').trim()
 }
 
+const nullAsUndef = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((v) => (v === null ? undefined : v), schema.optional())
+
 export const PosicaoMapaSchema = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
-  raio: z.number().min(0.03).max(0.5).optional(),
+  raio: nullAsUndef(z.number().min(0.03).max(0.5)),
 })
 
 export const MapaSchema = z.object({
@@ -62,8 +65,8 @@ export const MapaSchema = z.object({
   nome: str,
   imagem_arquivo: str,
   fog_inicial_ativa: z.boolean(),
-  mapa_regional: z.boolean().optional().default(false),
-  px_por_quadrado: z.number().positive().optional(),
+  mapa_regional: z.preprocess((v) => (v === null ? undefined : v), z.boolean().optional().default(false)),
+  px_por_quadrado: nullAsUndef(z.number().positive()),
   ponto_inicial: PosicaoMapaSchema.nullable().optional(),
 })
 
@@ -88,7 +91,7 @@ export const MascaraSchema = z.object({
   rotulo: str,
   condicao: z.string().nullable().optional().default(null),
   conteudo: str,
-  topico: z.string().optional(),
+  topico: nullAsUndef(z.string()),
 })
 
 export const TesteSilenciosoSchema = z.object({
@@ -104,17 +107,17 @@ export const InimigoSchema = z.object({
   pv_original: z.number().int().min(1),
   ca: z.number().int().min(1),
   dano_medio: str,
-  arquetipo_ia: z.string().optional().default('Básica'),
-  resumo_tatico: z.string().optional().default(''),
-  stat_block_completo: z.string().optional().default(''),
-  recarga: z.string().optional(),
-  acoes_lendarias: z.number().int().min(0).max(5).optional(),
-  acoes_covil: z.boolean().optional(),
+  arquetipo_ia: z.preprocess((v) => (v === null ? undefined : v), z.string().optional().default('Básica')),
+  resumo_tatico: z.preprocess((v) => (v === null ? undefined : v), z.string().optional().default('')),
+  stat_block_completo: z.preprocess((v) => (v === null ? undefined : v), z.string().optional().default('')),
+  recarga: nullAsUndef(z.string()),
+  acoes_lendarias: nullAsUndef(z.number().int().min(0).max(5)),
+  acoes_covil: nullAsUndef(z.boolean()),
 })
 
 export const CombateSchema = z.object({
   tem_encontro: z.boolean(),
-  montagem_mesa: z.string().optional().default(''),
+  montagem_mesa: z.preprocess((v) => (v === null ? undefined : v), z.string().optional().default('')),
   oculto_por_mascara_id: z.string().nullable().optional().default(null),
   inimigos: z.array(InimigoSchema).default([]),
 })
@@ -123,15 +126,15 @@ export const CartaoSchema = z.object({
   id: str,
   tipo: z.enum(TIPOS_CARTAO),
   titulo_neutro: str,
-  titulo_original_oculto: z.string().optional().default(''),
+  titulo_original_oculto: z.preprocess((v) => (v === null ? undefined : v), z.string().optional().default('')),
   mapa_id: z.string().nullable().optional(),
   posicao_mapa: PosicaoMapaSchema.nullable().optional(),
   texto_caixa_visivel: z.string().default(''),
   saidas_visiveis: z.array(SaidaSchema).default([]),
-  saidas_ocultas: z.array(SaidaOcultaSchema).optional().default([]),
+  saidas_ocultas: z.preprocess((v) => (v === null ? undefined : v), z.array(SaidaOcultaSchema).optional().default([])),
   blocos_mascarados: z.array(MascaraSchema).default([]),
   testes_silenciosos: z.array(TesteSilenciosoSchema).default([]),
-  combate: CombateSchema.optional(),
+  combate: nullAsUndef(CombateSchema),
 })
 
 export const PacoteSchema = z.object({
@@ -141,10 +144,10 @@ export const PacoteSchema = z.object({
   capitulo_id: str,
   capitulo_nome: str,
   tipo_regiao: z.preprocess(normalizarTipoRegiao, z.enum(TIPOS_REGIAO)),
-  cartao_inicial_id: z.string().optional(),
+  cartao_inicial_id: nullAsUndef(z.string()),
   mapas: z.array(MapaSchema).default([]),
   tabela_encontros: z.array(FaixaEncontroSchema).default([]),
-  tabela_encontros_dado: z.string().regex(/^1d\d+$/).optional(),
+  tabela_encontros_dado: nullAsUndef(z.string().regex(/^1d\d+$/)),
   miniaturas_capitulo: z.array(MiniaturaCapituloSchema).default([]),
   cartoes: z.array(CartaoSchema).min(1),
 })
