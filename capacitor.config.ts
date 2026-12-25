@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'DM Yourself',
   webDir: 'dist',
   android: {
-    backgroundColor: '#0f1115',
+    backgroundColor: '#0c0b0a',
   },
 }
 

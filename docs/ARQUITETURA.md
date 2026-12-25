@@ -1,64 +1,82 @@
-# Arquitetura Técnica — DM Yourself App
+# Arquitetura Técnica — DM Yourself v3
 
-Este documento descreve a arquitetura interna do aplicativo, o modelo de isolamento anti-spoiler, o **Schema 1.0** de pacotes de capítulo e o fluxo de persistência offline.
+Arquitetura enxuta e 100% offline para renderização fiel de PDFs de RPG com camadas clicáveis de tarjas pretas anti-spoiler.
 
----
+## Estrutura de Arquivos
 
-## 1. Camadas da Aplicação (`src/`)
+```text
+dm-yourself/
+├── android/                           # Projeto Capacitor 8 (MainActivity com fullscreen imersivo)
+├── docs/
+│   ├── ARQUITETURA.md                 # Este documento
+│   └── GERAR_TARJAS.md                # Guia da ferramenta CLI de geração de tarjas
+├── public/
+│   ├── demo/cripta_moleiro_livro.zip  # Livreto demonstrativo fictício (4 págs.)
+│   └── pdf.worker.min.mjs             # Worker offline do PDF.js
+├── scripts/
+│   ├── gerar-demo-pdf.py              # Gera o PDF + tarjas.json de demonstração
+│   ├── gerar-tarjas-pdf.py            # CLI genérico para criar pacotes .zip tarjados
+│   └── validar-tarjas.mjs             # Validador silencioso do schema v2.0
+├── src/
+│   ├── data/
+│   │   ├── db.ts                      # Banco IndexedDB (Dexie v3): books, progress, prefs
+│   │   └── bookImporter.ts            # Import/export .zip, .pdf avulso, tarjas.json e progresso
+│   ├── domain/
+│   │   └── tarjasSchema.ts            # Zod schema v2.0 e funções puras de filtro/contagem
+│   ├── features/
+│   │   ├── library/LibraryPage.tsx    # Biblioteca com miniaturas de capa e importação
+│   │   └── reader/
+│   │       ├── PdfPageView.tsx        # Renderização HiDPI da página + desenho de tarja manual
+│   │       ├── TarjaOverlay.tsx       # Camada de tarjas pretas clicáveis e recobrir
+│   │       └── ReaderPage.tsx         # Leitor tela cheia (1/2 págs., zoom, swipe, Zen, Undo)
+│   ├── services/
+│   │   ├── fileExport.ts              # Download web ou Share/Filesystem nativo no Android
+│   │   ├── pdfClient.ts               # Inicialização offline do pdfjs-dist e capa JPEG
+│   │   └── wakeLock.ts                # Screen Wake Lock API
+│   ├── stores/useReaderStore.ts       # Store Zustand sincronizada com IndexedDB
+│   └── ui/Overlay.tsx                 # Drawer e Modal reutilizáveis
+└── tests/unit/                        # Testes unitários (Vitest)
+```
 
-| Camada | Diretório | Responsabilidade |
-| :--- | :--- | :--- |
-| **Domínio** | `src/domain/` | Regras puras e determinísticas do *DM Yourself* (escalonamento de combate, moral, IA tática, verificador silencioso, oráculo, imersão, tempo/lua/prazos, recompensas, busca, schema Zod e validador). Zero dependência de React ou DOM. |
-| **Conteúdo** | `src/content/rules-dmy/` | Dados estáticos das tabelas do suplemento (comportamentos padrão, dificuldade, matrizes de IA tática, tabela sensorial `1d6`, oráculo e Armadura de Enredo). |
-| **Dados & Persistência** | `src/data/` | Schema IndexedDB via Dexie (`db.ts`), importação/descompactação de `.zip` (`pacoteImporter.ts`) e exportação/importação de backup completo (`backupZip.ts`). |
-| **Estado Global** | `src/stores/useAppStore.ts` | Store Zustand que coordena campanha ativa, cartão atual, decisões vinculantes, névoa de guerra, combate, tempo e configurações, persistindo alterações no Dexie. |
-| **Serviços Nativos** | `src/services/` | Adaptação Web + Capacitor 8 para TTS (`tts.ts`), WakeLock (`wakeLock.ts`) e exportação/compartilhamento de arquivos (`fileExport.ts`). |
-| **Interface (Features)** | `src/features/` | Componentes de mesa dividida/abas (`TablePage`, `MapPanel`, `CardView`, `BindingDecisionCard`, `SilentCheckPanel`, `CombatPanel`, `ToolsSheet`, etc.). |
+## Schema v2.0 (`tarjas.json`)
 
----
+Um pacote importável é um `.zip` contendo:
+- `livro.pdf` (qualquer PDF válido)
+- `tarjas.json` (opcional — também é possível importar apenas o `.pdf` e desenhar tarjas manualmente ou anexar o `.json` depois)
 
-## 2. Garantias Anti-Spoiler
+```json
+{
+  "schema_version": "2.0",
+  "livro_id": "meu_livro",
+  "titulo": "Título do Livro",
+  "subtitulo": "Opcional",
+  "total_paginas": 64,
+  "sumario": [
+    { "titulo": "Introdução", "pagina": 1 }
+  ],
+  "tarjas": [
+    {
+      "id": "p02_b1",
+      "pagina": 2,
+      "x": 0.07,
+      "y": 0.22,
+      "w": 0.40,
+      "h": 0.15,
+      "label": "Detalhes ocultos (Toque p/ revelar)",
+      "origem": "auto"
+    }
+  ]
+}
+```
 
-O aplicativo trata spoilers em três níveis independentes:
+- `x`, `y`, `w`, `h`: coordenadas normalizadas entre `0` e `1` relativas às dimensões da página (`0,0` = canto superior esquerdo).
+- `pagina`: índice 1-based (`1..total_paginas`).
+- Todas as tarjas usam o mesmo estilo visual (preto fosco opaco `#09090b`) para evitar pistas implícitas de perigo.
 
-1. **Validação prévia (`src/domain/validation/validarPacote.ts`):**
-   - Verifica integridade do `capitulo.json` contra `PacoteCapituloSchema` (Zod).
-   - Emite alertas caso `texto_caixa_visivel` contenha termos suspeitos (como menção explícita a CDs, testes ocultos ou segredos vazados na descrição inicial).
-   - Confirma que todos os caminhos de `mapas/` existem dentro do `.zip` e que coordenadas `ponto_inicial` / `posicao_mapa` estão normalizadas entre `0` e `1`.
+## Fullscreen Imersivo no Android
 
-2. **Gate de *Binding Decision* (`BindingDecisionCard` + `CardView`):**
-   - Quando `exigirBindingDecision` está ativo (padrão) e a sala possui conteúdo protegido, as seções de **Verificador Silencioso**, **Assuntos para perguntar**, **Detalhes protegidos** e **Cena tática / Encontro** **não são renderizadas no DOM** até o jogador firmar sua decisão ou acionar **Seguir Padrão**.
-
-3. **Mascaramento e Verificação Silenciosa (`RevealGuard` + `SilentCheckPanel`):**
-   - Blocos protegidos exigem **toque duplo ou pressão contínua (1s)** para revelar o texto.
-   - `testes_silenciosos` nunca exibem a `cd_oculta` na tela: comparam apenas o total rolado e aplicam os efeitos (`desbloquear_mascaras`, `desbloquear_saidas`, `registrar_pista`).
-   - `buscarDesbloqueados.ts` indexa apenas cartões já presentes em `cartoesDestravados` e máscaras já presentes em `mascarasReveladas`.
-
----
-
-## 3. Schema 1.0 de Pacote de Capítulo (`.zip`)
-
-Um pacote importável é um arquivo `.zip` contendo:
-
-- `manifesto.json` — metadados do capítulo (`id`, `titulo`, `campanha`, `ordem`, `versao_schema: "1.0"`).
-- `capitulo.json` — grafo completo de cartões (`cartoes[]`), definições de mapas (`mapas[]`), `cartao_inicial_id`, miniaturas e tesouros/condições.
-- `mapas/<arquivo>.png|jpg|webp` — imagens referenciadas pelos mapas.
-
-### Coordenadas no Mapa (Opcional)
-Para habilitar revelação automática e posicionamento exato do pino do grupo:
-- Em `mapas[]`: `ponto_inicial: { x, y, raio? }` (`x, y` normalizados em `[0, 1]`, `raio` em `[0.03, 0.5]`).
-- Em `cartoes[]`: `posicao_mapa: { x, y, raio? }`.
-
-Quando ausentes, o app posiciona o pino no centro e disponibiliza o modo **Guia suave** (névoa a 86% de opacidade) para navegação manual.
-
----
-
-## 4. Persistência Offline e Backup
-
-O banco IndexedDB (`dm-yourself-db`) armazena:
-- `chapters`: pacotes importados e binários de mapas em `Blob`.
-- `progress`: cartão atual, histórico, `cartoesDestravados`, `mascarasReveladas`, `decisoesPorCartao`, `pinosPorMapa`, `salasReveladasNoMapa`, `tempo` (ticks, hora, condição ativa, prazos), `recursos` (sorte, armadura de enredo), `combate` e `identidadeSolo`.
-- `mapLayers`: imagens PNG das camadas de névoa de guerra e rabiscos por mapa.
-- `config`: preferências de interface (canhoto, dividir tela, `exigirBindingDecision`, `nevoaGuiaSuave`, TTS, WakeLock).
-
-O backup em `.zip` (`backupZip.ts`) empacota todos esses registros para restauração idempotente entre dispositivos.
+Em `android/app/src/main/java/com/dmyourself/solo/MainActivity.java`:
+- `WindowCompat.setDecorFitsSystemWindows(window, false)`
+- `layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS` (API ≥ 30) / `SHORT_EDGES` (API 28–29)
+- `WindowInsetsControllerCompat.hide(WindowInsetsCompat.Type.systemBars())`
+- `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` (reaplicado em `onCreate`, `onResume` e `onWindowFocusChanged`)
